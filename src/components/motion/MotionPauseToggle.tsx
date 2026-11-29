@@ -5,8 +5,8 @@ import { Pause, Play } from "lucide-react"
 import { setMotionPaused, useMotionPaused } from "./motion-pause"
 
 /**
- * Pausa compartida del movimiento continuo (WCAG 2.2.2): el fondo global y la
- * pista del logo del hero. Vive en la cabecera para no ensuciar el hero y
+ * Pausa compartida del movimiento continuo (WCAG 2.2.2): el fondo global, la
+ * pista del logo del hero y la mancha líquida de Ingeniería. Vive en la cabecera para no ensuciar el hero y
  * sólo aparece en la portada, que es donde algo se mueve solo. Con movimiento
  * reducido no hay bucle que pausar y se oculta desde CSS, sin mover nada.
  */

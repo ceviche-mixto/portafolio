@@ -1,5 +1,6 @@
 import { Mail } from "lucide-react"
 import { SocialLinks } from "@/components/chrome/SocialLinks"
+import { CursorSwarm } from "@/components/motion/CursorSwarm"
 import { SplitText } from "@/components/motion/SplitText"
 import { CopyEmailButton } from "@/components/ui/CopyEmailButton"
 import { buttonVariants } from "@/components/ui/button-variants"
@@ -12,7 +13,9 @@ import { cn } from "@/lib/utils"
  * Sección de contacto.
  *
  * El correo se muestra en claro además de enlazarse: mucha gente prefiere
- * copiarlo a que se le abra un cliente de correo.
+ * copiarlo a que se le abra un cliente de correo. Con puntero fino, un
+ * enjambre de cursores etiquetados sigue al puntero por la sección
+ * (`CursorSwarm`): construir un sistema es trabajo de equipo.
  */
 export function ContactSection({ lang }: { lang: Language }) {
   const t = translations[lang]
@@ -42,6 +45,7 @@ export function ContactSection({ lang }: { lang: Language }) {
           <SocialLinks size="lg" newTabHint={t.nav.newTab} />
         </div>
       </div>
+      <CursorSwarm labels={t.contact.swarm} />
     </section>
   )
 }

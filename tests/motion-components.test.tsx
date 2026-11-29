@@ -11,6 +11,11 @@ import { PixelText } from "@/components/motion/PixelText"
 import { SplashLoader } from "@/components/motion/SplashLoader"
 import { SplitText } from "@/components/motion/SplitText"
 import { CopyEmailButton } from "@/components/ui/CopyEmailButton"
+import { CursorSwarm, SLOTS } from "@/components/motion/CursorSwarm"
+import { DraggableCards, spring } from "@/components/motion/DraggableCards"
+import { GooeyBlob } from "@/components/motion/GooeyBlob"
+import { InkFill } from "@/components/motion/InkFill"
+import { TrajectorySection } from "@/features/trajectory/TrajectorySection"
 
 /** `matchMedia` que responde según la consulta: movimiento reducido y/o puntero fino. */
 function media({ reduce = false, fine = false } = {}) {
@@ -36,7 +41,8 @@ function observer() {
       disconnect() {}
     }
   )
-  return { enter: () => act(() => callbacks.forEach((cb) => cb([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver))) }
+  const emit = (isIntersecting: boolean) => act(() => callbacks.forEach((cb) => cb([{ isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver)))
+  return { enter: () => emit(true), leave: () => emit(false) }
 }
 
 /** WAAPI simulada sobre `Element.prototype`; jsdom no la implementa. */
@@ -450,5 +456,267 @@ describe("LogoRunner", () => {
     const track = container.querySelector(".runner")
     expect(listen.mock.contexts.filter((context) => context === track)).toEqual([])
     expect(logo(ctx)[0]).toBeGreaterThan(0)
+  })
+})
+
+describe("InkFill", () => {
+  it("marks where the pointer enters and leaves an ink button, not moves between its children", () => {
+    media()
+    render(
+      <>
+        <InkFill />
+        <a href="#proyectos" className="ink"><span>Ver proyectos</span></a>
+      </>
+    )
+    const link = screen.getByRole("link", { name: "Ver proyectos" })
+    vi.spyOn(link, "getBoundingClientRect").mockReturnValue({ left: 10, top: 20, width: 160, height: 44 } as DOMRect)
+    fireEvent.pointerOver(link, { clientX: 12, clientY: 40, relatedTarget: document.body })
+    expect([link.style.getPropertyValue("--x"), link.style.getPropertyValue("--y")]).toEqual(["2px", "20px"])
+    // Pasar al texto del botón no recoloca el centro de la tinta.
+    fireEvent.pointerOver(link.firstChild as Element, { clientX: 90, clientY: 30, relatedTarget: link })
+    expect(link.style.getPropertyValue("--x")).toBe("2px")
+    // Salida por la derecha: la tinta se recoge hacia allí.
+    fireEvent.pointerOut(link, { clientX: 169, clientY: 41, relatedTarget: document.body })
+    expect([link.style.getPropertyValue("--x"), link.style.getPropertyValue("--y")]).toEqual(["159px", "21px"])
+    // En táctil, el dedo marca el punto antes de `:active`.
+    fireEvent.pointerDown(link, { clientX: 50, clientY: 30 })
+    expect(link.style.getPropertyValue("--x")).toBe("40px")
+  })
+
+  it("adds no listeners with reduced motion: the ink fills from the centre", () => {
+    media({ reduce: true })
+    const global = vi.spyOn(document, "addEventListener")
+    render(<InkFill />)
+    expect(global.mock.calls.filter(([type]) => type.startsWith("pointer"))).toEqual([])
+  })
+})
+
+describe("DraggableCards", () => {
+  const LABELS = { label: "Decisiones por proyecto", prev: "Decisión anterior", next: "Siguiente decisión", hint: "Arrastra la tarjeta o usa las flechas" }
+  const NAMES = ["GRADEO", "OneCtrl", "FARMAPLUS"]
+  const deck = () =>
+    render(
+      <DraggableCards labels={LABELS} names={NAMES}>
+        {NAMES.map((name) => (
+          <article key={name} aria-label={name}>
+            <h3>{name}</h3>
+            <a href={`#${name}`}>Ver la decisión en {name}</a>
+          </article>
+        ))}
+      </DraggableCards>
+    )
+  const status = (container: HTMLElement) => container.querySelector("[aria-live]")?.textContent
+  const top = (container: HTMLElement) => container.querySelector<HTMLElement>('.deck-card[data-pos="0"]')!
+  /** Evento de puntero con instante controlado: la velocidad del lanzamiento sale de `timeStamp`. */
+  const pointer = (type: string, x: number, t: number, y = 100) => {
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 })
+    Object.defineProperties(event, { pointerId: { value: 1 }, timeStamp: { value: t } })
+    return event
+  }
+  const drag = (card: HTMLElement, path: [number, number][], up: [number, number]) => {
+    act(() => {
+      card.dispatchEvent(pointer("pointerdown", 100, 0))
+      path.forEach(([x, t]) => card.dispatchEvent(pointer("pointermove", x, t)))
+      card.dispatchEvent(pointer("pointerup", ...up))
+    })
+  }
+  afterEach(() => {
+    delete (HTMLElement.prototype as { setPointerCapture?: unknown }).setPointerCapture
+    vi.restoreAllMocks()
+  })
+  function physics() {
+    media()
+    const { animate } = waapi()
+    vi.stubGlobal("CSS", { supports: () => true })
+    Object.defineProperty(HTMLElement.prototype, "setPointerCapture", { configurable: true, value: vi.fn() })
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(300)
+    return animate
+  }
+
+  it("renders every card in the HTML with named controls and no detected violations", async () => {
+    media()
+    const { container } = deck()
+    expect(screen.getByRole("list", { name: LABELS.label }).children).toHaveLength(3)
+    expect(top(container).textContent).toContain("GRADEO")
+    expect(status(container)).toBe("01 / 03 · GRADEO")
+    expect(screen.getByRole("button", { name: LABELS.prev })).toBeTruthy()
+    // Con movimiento reducido los controles se ocultan: la rejilla ya lo enseña todo.
+    expect(screen.getByRole("button", { name: LABELS.next }).parentElement?.className).toContain("motion-reduce:hidden")
+    const results = await axe.run(container)
+    expect(results.violations.map((issue) => issue.id)).toEqual([])
+  })
+
+  it("cycles with the buttons and the arrow keys, and a focused back card comes to the top", () => {
+    media()
+    const { container } = deck()
+    fireEvent.click(screen.getByRole("button", { name: LABELS.next }))
+    expect(status(container)).toBe("02 / 03 · OneCtrl")
+    expect([...container.querySelectorAll<HTMLElement>(".deck-card")].map((card) => card.dataset.pos)).toEqual(["2", "0", "1"])
+    fireEvent.keyDown(screen.getByRole("button", { name: LABELS.next }), { key: "ArrowLeft" })
+    expect(status(container)).toBe("01 / 03 · GRADEO")
+    fireEvent.keyDown(screen.getByRole("button", { name: LABELS.prev }), { key: "ArrowRight" })
+    expect(status(container)).toBe("02 / 03 · OneCtrl")
+    act(() => screen.getByRole("link", { name: "Ver la decisión en FARMAPLUS" }).focus())
+    expect(status(container)).toBe("03 / 03 · FARMAPLUS")
+  })
+
+  it("throws the top card past the speed threshold and springs it back under the deck", async () => {
+    const animate = physics()
+    const { container } = deck()
+    const card = top(container)
+    drag(card, [[150, 16], [230, 32]], [230, 40])
+    expect(HTMLElement.prototype.setPointerCapture).toHaveBeenCalledWith(1)
+    expect(status(container)).toBe("02 / 03 · OneCtrl")
+    expect(card.dataset.pos).toBe("2")
+    // Primero sale despedida hacia la derecha y, al terminar, vuelve con el muelle.
+    const fling = animate.mock.calls[0] as unknown as [Keyframe[], KeyframeAnimationOptions]
+    expect(fling[0].at(-1)?.translate).toMatch(/^345px/)
+    await act(async () => {})
+    const back = animate.mock.calls[1] as unknown as [Keyframe[], KeyframeAnimationOptions]
+    expect(back[0].at(-1)).toEqual({ translate: "0px 0px", rotate: "0deg" })
+    expect(String(back[1].easing)).toMatch(/^linear\(0, /)
+  })
+
+  it("springs a short, slow drag back to the top without opening the card link", () => {
+    const animate = physics()
+    const { container } = deck()
+    const card = top(container)
+    drag(card, [[130, 100], [140, 200]], [140, 400])
+    expect(status(container)).toBe("01 / 03 · GRADEO")
+    const back = animate.mock.calls[0] as unknown as [Keyframe[], KeyframeAnimationOptions]
+    expect(back[0]).toEqual([{ translate: "40px 0px", rotate: "2deg" }, { translate: "0px 0px", rotate: "0deg" }])
+    // El clic que sigue al arrastre no navega.
+    expect(fireEvent.click(screen.getByRole("link", { name: "Ver la decisión en GRADEO" }))).toBe(false)
+  })
+
+  it("leaves vertical gestures to the page", () => {
+    physics()
+    const { container } = deck()
+    const card = top(container)
+    act(() => {
+      card.dispatchEvent(pointer("pointerdown", 100, 0, 100))
+      card.dispatchEvent(pointer("pointermove", 102, 16, 140))
+      card.dispatchEvent(pointer("pointerup", 102, 32, 140))
+    })
+    expect(HTMLElement.prototype.setPointerCapture).not.toHaveBeenCalled()
+    expect(card.style.translate).toBe("")
+    expect(status(container)).toBe("01 / 03 · GRADEO")
+  })
+
+  it("adds no drag listeners with reduced motion", () => {
+    media({ reduce: true })
+    const listen = vi.spyOn(HTMLElement.prototype, "addEventListener")
+    const { container } = deck()
+    const list = container.querySelector(".deck-stack")
+    expect(listen.mock.contexts.filter((context) => context === list)).toEqual([])
+  })
+
+  it("samples a damped spring that settles on its target", () => {
+    const { easing, duration } = spring()
+    const points = easing.slice(7, -1).split(", ").map(Number)
+    expect(points[0]).toBe(0)
+    expect(points.at(-1)).toBe(1)
+    // Rebasa el destino (rebote) y se asienta en menos de un segundo.
+    expect(Math.max(...points)).toBeGreaterThan(1)
+    expect(duration).toBeLessThan(1000)
+  })
+})
+
+describe("GooeyBlob", () => {
+  const frame = () => render(<div><GooeyBlob /></div>)
+
+  it("fuses its lobes with a metaball filter, hidden from assistive tech", async () => {
+    media()
+    stage()
+    const { container } = frame()
+    const root = container.querySelector(".goo")!
+    expect(root.getAttribute("aria-hidden")).toBe("true")
+    expect(root.querySelector("filter feGaussianBlur")).toBeTruthy()
+    expect(root.querySelector("filter feColorMatrix")?.getAttribute("values")).toMatch(/0 0 0 24 -10$/)
+    expect(root.querySelectorAll("g[filter] circle").length).toBe(8)
+    const results = await axe.run(container)
+    expect(results.violations.map((issue) => issue.id)).toEqual([])
+  })
+
+  it("moves only on screen, with the tab visible and the shared pause off, leaning toward a fine pointer", () => {
+    media({ fine: true })
+    const { io, raf, cancel, tick } = stage()
+    const listen = vi.spyOn(HTMLElement.prototype, "addEventListener")
+    const { container } = frame()
+    const area = container.firstElementChild
+    expect(listen.mock.calls.filter((_, i) => listen.mock.contexts[i] === area).map(([type]) => type)).toEqual(["pointermove", "pointerleave"])
+    expect(raf).not.toHaveBeenCalled()
+    io.enter()
+    expect(raf).toHaveBeenCalledTimes(1)
+    const lobe = container.querySelectorAll("circle")[1]
+    const before = lobe.getAttribute("cx")
+    tick()
+    expect(lobe.getAttribute("cx")).not.toBe(before)
+    act(() => setMotionPaused(true))
+    expect(cancel).toHaveBeenCalledTimes(1)
+  })
+
+  it("rests as a still shape with reduced motion: no loop and no listeners", () => {
+    media({ reduce: true, fine: true })
+    const { io, raf } = stage()
+    const listen = vi.spyOn(HTMLElement.prototype, "addEventListener")
+    const { container } = frame()
+    io.enter()
+    expect(raf).not.toHaveBeenCalled()
+    expect(listen.mock.contexts.filter((context) => context === container.firstElementChild)).toEqual([])
+  })
+})
+
+describe("CursorSwarm", () => {
+  const LABELS = ["idea", "diseño", "código", "pruebas", "deploy"]
+  const section = () => render(<section aria-label="Contacto"><p>¿Qué sistema necesitas?</p><CursorSwarm labels={LABELS} /></section>)
+
+  it.each([{ fine: false }, { fine: true, reduce: true }])("renders nothing and listens to nothing with %o", (options) => {
+    media(options)
+    const listen = vi.spyOn(HTMLElement.prototype, "addEventListener")
+    const { container } = section()
+    expect(container.querySelector(".swarm")).toBeNull()
+    // React delega en el contenedor raíz; aquí sólo cuentan los de la sección.
+    expect(listen.mock.contexts.filter((context) => context === container.querySelector("section"))).toEqual([])
+  })
+
+  it("follows a fine pointer with staggered, labelled cursors and pauses off screen", async () => {
+    media({ fine: true })
+    const { io, raf, cancel, tick } = stage()
+    const { container } = section()
+    const layer = container.querySelector<HTMLElement>(".swarm")!
+    expect(layer.getAttribute("aria-hidden")).toBe("true")
+    expect([...layer.querySelectorAll(".swarm-label")].map((label) => label.textContent)).toEqual(LABELS)
+    const area = container.querySelector("section")!
+    fireEvent.pointerMove(area, { clientX: 400, clientY: 200 })
+    expect(layer.dataset.active).toBe("")
+    expect(raf).toHaveBeenCalledTimes(1)
+    fireEvent.pointerMove(area, { clientX: 600, clientY: 260 })
+    tick()
+    // Cada cursor recorre una fracción menor de su camino que el anterior: llegan escalonados.
+    const x = [...layer.querySelectorAll<HTMLElement>(".swarm-cursor")].map((cursor) => Number(/translate3d\(([-\d.]+)px/.exec(cursor.style.transform)![1]))
+    const share = x.map((value, i) => (value - 400) / (200 + SLOTS[i][0]))
+    expect(share.every((value, i) => value > 0 && value < 1 && (i === 0 || value < share[i - 1]))).toBe(true)
+    io.leave()
+    expect(cancel).toHaveBeenCalled()
+    expect(layer.dataset.active).toBeUndefined()
+    const results = await axe.run(container)
+    expect(results.violations.map((issue) => issue.id)).toEqual([])
+  })
+})
+
+describe("pinned trajectory", () => {
+  it("ships four chapters in reading order with a visual-only index", async () => {
+    media()
+    const { container } = render(<TrajectorySection lang="es" />)
+    expect(container.querySelector<HTMLElement>(".pin")?.style.getPropertyValue("--chapters")).toBe("4")
+    const chapters = [...container.querySelectorAll<HTMLElement>(".pin-stage > .pin-chapter")]
+    expect(chapters.map((chapter) => chapter.style.getPropertyValue("--i"))).toEqual(["0", "1", "2", "3"])
+    expect(chapters.map((chapter) => chapter.querySelector("h3")?.textContent)).toEqual(["Perfil profesional", "Experiencia", "Desarrollo", "Herramientas y datos"])
+    const index = container.querySelector(".pin-index")!
+    expect(index.getAttribute("aria-hidden")).toBe("true")
+    expect(index.querySelectorAll(".pin-bar")).toHaveLength(4)
+    const results = await axe.run(container, { rules: { "color-contrast": { enabled: false } } })
+    expect(results.violations.map((issue) => issue.id)).toEqual([])
   })
 })

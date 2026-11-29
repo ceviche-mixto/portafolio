@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { SiteChrome } from "@/components/chrome/SiteChrome"
+import { InkFill } from "@/components/motion/InkFill"
 import { MagneticField } from "@/components/motion/MagneticField"
 import { SplashLoader } from "@/components/motion/SplashLoader"
 import { htmlLang, type Language } from "@/lib/language"
@@ -28,6 +29,7 @@ export function RootDocument({
         <SiteChrome lang={lang} />
         {children}
         <MagneticField />
+        <InkFill />
       </body>
     </html>
   )

@@ -54,6 +54,7 @@ const es = {
     title: 'Enfoque de ingeniería',
     subtitle: 'Tres sistemas distintos: controlar qué se publica, separar la operación por negocio y rastrear cada lote.',
     readDecision: 'Ver la decisión en {name}',
+    deck: { label: 'Decisiones por proyecto', prev: 'Decisión anterior', next: 'Siguiente decisión', hint: 'Arrastra la tarjeta o usa las flechas' },
   },
   projects: {
     try: 'Probar {name}',
@@ -163,6 +164,8 @@ const es = {
     copiedPill: '¡Copiado!',
     copyFailed: 'No se pudo copiar. Selecciona el correo o abre el enlace para escribir.',
     orFind: 'También en',
+    // Etiquetas del enjambre de cursores: las fases de construir un sistema juntos.
+    swarm: ['idea', 'diseño', 'código', 'pruebas', 'deploy'],
     rights: 'Todos los derechos reservados.',
     builtWith: 'Hecho con Next.js, Tailwind y Postgres.',
   },
@@ -202,6 +205,7 @@ const en: TranslationDict = {
     title: 'Engineering approach',
     subtitle: 'Three different systems: controlling what gets published, separating operations per business and tracing every batch.',
     readDecision: 'See the decision in {name}',
+    deck: { label: 'Decisions by project', prev: 'Previous decision', next: 'Next decision', hint: 'Drag the card or use the arrow keys' },
   },
   projects: {
     try: 'Try {name}',
@@ -311,6 +315,7 @@ const en: TranslationDict = {
     copiedPill: 'Copied!',
     copyFailed: 'Could not copy. Select the email address or open the link to write.',
     orFind: 'Also on',
+    swarm: ['idea', 'design', 'code', 'tests', 'deploy'],
     rights: 'All rights reserved.',
     builtWith: 'Built with Next.js, Tailwind and Postgres.',
   },

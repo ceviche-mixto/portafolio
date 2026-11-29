@@ -268,6 +268,107 @@
   }
 }
 
+/* ── Trayectoria fijada (pinned scroll) ─────────────────────────────────────
+   Base —móvil, tablet, escritorio bajo, movimiento reducido o sin
+   `animation-timeline`—: la rejilla de siempre, todo a la vista y scroll
+   nativo, sin nada que atrape el gesto vertical.
+   Escritorio ≥ 1024 × 700 con movimiento: `.pin` mide 85vh por capítulo y el
+   marco queda fijo bajo la cabecera. El avance `contain` de la pista (de que
+   el marco se fija a que se suelta) reparte un tramo por capítulo: el actual
+   sube y se aleja mientras el siguiente llega desde abajo. Cada capítulo
+   anima en su tramo ampliado un 20 % por cada lado, así que en el cambio uno
+   se va mientras el otro llega. El índice
+   rellena su barra con el mismo avance. Las cuatro tarjetas comparten celda:
+   el alto es el de la más alta desde el primer HTML (CLS 0). */
+.pin-index {
+  display: none;
+}
+/* La opacidad cambia en la parte central de cada fase: en el cruce los dos
+   capítulos están por debajo del 20 %, así que nunca se leen dos textos a la
+   vez y el escenario tampoco queda vacío. */
+@keyframes pin-chapter {
+  0% { opacity: 0; transform: translate3d(0, 16%, 0) rotateX(-12deg) scale(0.94); }
+  11.4% { opacity: 0; }
+  28.6%, 71.4% { opacity: 1; transform: none; }
+  88.6% { opacity: 0; }
+  100% { opacity: 0; transform: translate3d(0, -10%, -80px) scale(0.92); }
+}
+@keyframes pin-first {
+  0%, 71.4% { opacity: 1; transform: none; }
+  88.6% { opacity: 0; }
+  100% { opacity: 0; transform: translate3d(0, -10%, -80px) scale(0.92); }
+}
+@keyframes pin-last {
+  0% { opacity: 0; transform: translate3d(0, 16%, 0) rotateX(-12deg) scale(0.94); }
+  11.4% { opacity: 0; }
+  28.6%, 100% { opacity: 1; transform: none; }
+}
+@supports (animation-timeline: view()) {
+  @media (min-width: 1024px) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
+    .pin {
+      height: calc(var(--chapters) * 85vh);
+      view-timeline: --pin block;
+      view-timeline-inset: var(--header-height) 0px;
+    }
+    .pin-frame {
+      position: sticky;
+      top: var(--header-height);
+      display: grid;
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      gap: 4rem;
+      align-items: center;
+      height: calc(100vh - var(--header-height));
+    }
+    .pin-intro {
+      margin: 0;
+    }
+    .pin-index {
+      display: grid;
+      gap: 1rem;
+      margin-top: 2.5rem;
+    }
+    .pin-bar > span {
+      transform-origin: 0 50%;
+      animation: scroll-progress linear both;
+      animation-timeline: --pin;
+      animation-range: contain calc(var(--i) * 100% / var(--chapters)) contain calc((var(--i) + 1) * 100% / var(--chapters));
+    }
+    .pin-stage {
+      container-type: inline-size;
+      grid-template-columns: minmax(0, 1fr);
+      grid-auto-rows: auto;
+      perspective: 1400px;
+    }
+    /* Cada tarjeta con su alto, centrada en la celda: la de chips no queda vacía. */
+    .pin-stage > .pin-chapter {
+      grid-area: 1 / 1;
+      align-self: center;
+      animation: pin-chapter linear both;
+      animation-timeline: --pin;
+      animation-range:
+        contain calc((var(--i) - 0.2) * 100% / var(--chapters))
+        contain calc((var(--i) + 1.2) * 100% / var(--chapters));
+    }
+    .pin-stage > .pin-chapter > * {
+      height: auto;
+    }
+    .pin-stage > .pin-chapter:first-child {
+      animation-name: pin-first;
+    }
+    .pin-stage > .pin-chapter:last-child {
+      animation-name: pin-last;
+    }
+    /* Con ancho, las dos experiencias van lado a lado: la tarjeta cabe en el marco. */
+    @container (min-width: 40rem) {
+      .pin-jobs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 2rem;
+      }
+    }
+  }
+}
+
 /* ── Tarjetas ────────────────────────────────────────────────────────────────
    Zoom de la imagen sólo con puntero fino; respuesta inmediata al pulsar en
    cualquier dispositivo. Sin movimiento ligado al scroll. */
@@ -394,6 +495,56 @@
   }
 }
 
+/* Tinta líquida (InkFill): un círculo de `--ink-fill` crece desde el punto de
+   entrada (`--x`/`--y`, px) bajo el texto y se recoge hacia el de salida. Sin
+   coordenadas (sin JS, teclado) nace en el centro. Los colores mantienen el
+   contraste del texto en todo el recorrido, medio cubierto incluido:
+   primario, blanco sobre cobalto 7.9:1 → sobre tinta 17.9:1; secundario,
+   13.3:1 sobre papel → 7.6:1 sobre terracota. En tinta: primario, tinta sobre
+   papel 15.8:1 → sobre cian 12.7:1; secundario, 14.9:1 → 6.4:1 sobre cobalto. */
+.ink {
+  position: relative;
+  isolation: isolate;
+}
+.ink::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--ink-fill);
+  clip-path: circle(0px at var(--x, 50%) var(--y, 50%));
+  pointer-events: none;
+}
+.ink-primary { --ink-fill: #15171c; }
+.ink-secondary { --ink-fill: #eca888; }
+.theme-ink .ink-primary { --ink-fill: #00f0ff; }
+.theme-ink .ink-secondary { --ink-fill: #253bd6; }
+/* 150 % del radio de referencia supera la diagonal: cubre desde cualquier punto. */
+@media (hover: hover) {
+  .ink:hover::before {
+    clip-path: circle(150% at var(--x, 50%) var(--y, 50%));
+  }
+}
+.ink:active::before,
+.ink:focus-visible::before {
+  clip-path: circle(150% at var(--x, 50%) var(--y, 50%));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ink::before {
+    transition: clip-path 620ms cubic-bezier(0.3, 0, 0.2, 1);
+  }
+  /* En táctil el dedo se levanta pronto: la tinta llega antes. */
+  .ink:active::before {
+    transition-duration: 240ms;
+  }
+}
+@media (forced-colors: active) {
+  .ink::before {
+    display: none;
+  }
+}
+
 /* Píldora «¡Copiado!» y check con rebote elástico. */
 @keyframes pop-in {
   0% { transform: scale(0.4); opacity: 0; }
@@ -406,119 +557,122 @@
   }
 }
 
-/* Carrusel guiado por scroll (ScrollCarousel). Base: pista horizontal nativa
-   con scroll-snap, válida en táctil y sin `animation-timeline`. */
-.carousel-frame {
-  container-type: inline-size;
-  timeline-scope: --strip;
-  /* Alinea la primera tarjeta con el margen del contenido (máx. 1280 px). */
-  --carousel-gutter: max(1.5rem, calc((100cqw - 80rem) / 2 + 2.5rem));
-}
-.carousel-track {
-  position: relative;
-  display: flex;
+/* Mazo de tarjetas arrastrables (DraggableCards). Base —sin JS o con
+   movimiento reducido—: rejilla estática con todas las tarjetas a la vista.
+   Con movimiento, las tarjetas se apilan en la misma celda (alto de la más
+   alta desde el primer HTML: CLS 0) y `--pos`/`--side` las colocan detrás en
+   perspectiva. El arrastre usa la propiedad `translate`/`rotate` desde el JS,
+   que se suma a este `transform` sin pisarlo. */
+.deck-stack {
+  display: grid;
   gap: 1rem;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  scroll-padding-inline: var(--carousel-gutter);
-  padding: 0.25rem var(--carousel-gutter) 1rem;
-  scroll-timeline: --strip inline;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
 }
-.carousel-track > li {
+.deck-card {
   display: flex;
-  flex: 0 0 min(85%, 26rem);
-  scroll-snap-align: start;
 }
-.carousel-progress {
-  display: none;
-  height: 2px;
-  margin-inline: var(--carousel-gutter);
+.deck-card > * {
+  width: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .deck-stack {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    max-width: 46rem;
+    margin-inline: auto;
+    /* Las de detrás asoman por abajo. */
+    padding-bottom: 3rem;
+    perspective: 1400px;
+  }
+  .deck-card {
+    grid-area: 1 / 1;
+    z-index: calc(10 - var(--pos));
+    transform:
+      translate3d(calc(var(--side) * var(--pos) * 2.5%), calc(var(--pos) * 1.4rem), calc(var(--pos) * -64px))
+      rotate(calc(var(--side) * var(--pos) * 2.4deg));
+    opacity: calc(1 - max(0, var(--pos) - 2));
+    transition:
+      transform 560ms cubic-bezier(0.34, 1.4, 0.64, 1),
+      opacity 240ms ease;
+  }
+  .deck-card[data-pos="0"] {
+    cursor: grab;
+    /* El navegador conserva el scroll vertical; el gesto horizontal es del mazo. */
+    touch-action: pan-y;
+  }
+  .deck-card[data-pos="0"] > * {
+    box-shadow: 0 28px 56px -28px rgb(0 0 0 / 0.75);
+  }
+  .deck-card[data-dragging] {
+    cursor: grabbing;
+    user-select: none;
+  }
+  /* Las de detrás son dorsos: su contenido aparece al llegar arriba (el foco la sube). */
+  .deck-card > * > * {
+    transition: opacity 240ms ease;
+  }
+  .deck-card:not([data-pos="0"], [data-flying]) > * > * {
+    opacity: 0;
+  }
+  /* La tarjeta lanzada vuela por encima del mazo hasta que vuelve a su sitio detrás. */
+  .deck-card[data-flying] {
+    z-index: 20;
+  }
+}
+
+/* Mancha líquida (GooeyBlob) detrás del mazo. Marco acotado con `contain:
+   strict`; el SVG se rasteriza a mitad de tamaño y el compositor lo escala ×2:
+   el filtro metaball trabaja sobre un cuarto de los píxeles. */
+.goo {
+  position: absolute;
+  inset: -3rem 0;
+  contain: strict;
+  pointer-events: none;
+  opacity: 0.55;
+}
+.goo svg {
+  width: 50%;
+  height: 50%;
+  transform: scale(2);
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+/* Enjambre de cursores (CursorSwarm). Sólo se monta con puntero fino; el JS
+   mueve cada cursor y esta capa aparece al entrar el puntero en la sección. */
+.swarm {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
   overflow: clip;
-  background: var(--border);
+  pointer-events: none;
+  opacity: 0;
 }
-.carousel-progress > span {
-  display: block;
-  height: 100%;
-  background: var(--highlight);
-  transform: scaleX(0);
-  transform-origin: 0 50%;
+.swarm[data-active] {
+  opacity: 1;
 }
-@media (max-width: 1023px) {
-  .carousel-track {
-    scrollbar-width: none;
-  }
-  .carousel-track::-webkit-scrollbar {
-    display: none;
-  }
+.swarm-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: flex-start;
+  will-change: transform;
 }
-@media (min-width: 1024px) {
-  .carousel-track {
-    gap: 1.5rem;
-  }
-  .carousel-track > li {
-    flex-basis: min(44rem, 62vw);
-  }
+.swarm-label {
+  margin: 14px 0 0 -2px;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 6px 14px -8px rgb(21 23 28 / 0.5);
 }
-@supports (timeline-scope: --strip) {
-  @media (prefers-reduced-motion: no-preference) {
-    .carousel-progress {
-      display: block;
-    }
-    .carousel-progress > span {
-      animation: scroll-progress linear both;
-      animation-timeline: --strip;
-    }
-  }
-}
-@keyframes carousel-x {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(calc(-100% + 100cqw), 0, 0); }
-}
-/* Escritorio con movimiento: la pista avanza en horizontal mientras el marco
-   queda fijo bajo la cabecera. El recorrido `contain` empieza cuando el
-   contenedor toca la cabecera y acaba cuando su borde inferior llega abajo. */
-@supports (animation-timeline: view()) {
-  @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
-    .carousel {
-      height: 240vh;
-      view-timeline: --carousel block;
-      view-timeline-inset: var(--header-height) 0px;
-    }
-    .carousel-frame {
-      position: sticky;
-      top: var(--header-height);
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 1.5rem;
-      height: calc(100vh - var(--header-height));
-      overflow: clip;
-    }
-    .carousel-track {
-      width: max-content;
-      overflow: visible;
-      scroll-snap-type: none;
-      animation: carousel-x linear both;
-      animation-timeline: --carousel;
-      animation-range: contain 0% contain 100%;
-    }
-    .carousel-progress {
-      display: block;
-    }
-    .carousel-progress > span {
-      animation: scroll-progress linear both;
-      animation-timeline: --carousel;
-      animation-range: contain 0% contain 100%;
-    }
-  }
-}
-/* Escritorio con movimiento reducido: sin recorrido ligado al scroll, rejilla. */
-@media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
-  .carousel-track {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
-    overflow: visible;
+@media (prefers-reduced-motion: no-preference) {
+  .swarm {
+    transition: opacity 220ms ease;
   }
 }
 

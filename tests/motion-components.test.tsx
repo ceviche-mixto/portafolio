@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import axe from "axe-core"
 import { HoverImageReveal } from "@/components/motion/HoverImageReveal"
 import { MagneticField } from "@/components/motion/MagneticField"
-import { GlobalProceduralBackdrop } from "@/components/motion/GlobalProceduralBackdrop"
+import { GlobalBackdrop } from "@/components/motion/GlobalBackdrop"
 import { LogoRunner } from "@/components/motion/LogoRunner"
 import { setMotionPaused } from "@/components/motion/motion-pause"
 import { Odometer } from "@/components/motion/Odometer"
@@ -11,11 +11,8 @@ import { PixelText } from "@/components/motion/PixelText"
 import { SplashLoader } from "@/components/motion/SplashLoader"
 import { SplitText } from "@/components/motion/SplitText"
 import { CopyEmailButton } from "@/components/ui/CopyEmailButton"
-import { CursorSwarm, SLOTS } from "@/components/motion/CursorSwarm"
 import { DraggableCards, spring } from "@/components/motion/DraggableCards"
-import { GooeyBlob } from "@/components/motion/GooeyBlob"
 import { InkFill } from "@/components/motion/InkFill"
-import { TrajectorySection } from "@/features/trajectory/TrajectorySection"
 
 /** `matchMedia` que responde según la consulta: movimiento reducido y/o puntero fino. */
 function media({ reduce = false, fine = false } = {}) {
@@ -279,7 +276,7 @@ describe("SplashLoader", () => {
 })
 
 describe("PixelText", () => {
-  const TEXT = "Desarrollo software con obsesión por el detalle."
+  const TEXT = "Construyo software rápido, confiable y en producción."
 
   it("reads as one phrase and staggers every visible character", async () => {
     const { container } = render(<h1><PixelText text={TEXT} /></h1>)
@@ -312,62 +309,16 @@ function stage({ hidden = false } = {}) {
   return { ctx: ctx as Record<string, ReturnType<typeof vi.fn>>, io, raf, cancel, hide, tick }
 }
 
-describe("GlobalProceduralBackdrop", () => {
-  it("stays fixed behind every section, hidden from assistive tech", async () => {
-    media()
-    stage()
-    const { container } = render(<GlobalProceduralBackdrop />)
+describe("GlobalBackdrop", () => {
+  it("is a still grid fixed behind every section, hidden from assistive tech", async () => {
+    const { container } = render(<GlobalBackdrop />)
     const root = container.querySelector(".gb")!
     expect(root.getAttribute("aria-hidden")).toBe("true")
     expect([...root.classList]).toEqual(expect.arrayContaining(["fixed", "inset-0", "-z-10", "pointer-events-none"]))
+    // El neón y el movimiento viven en el hero: aquí no hay lienzo ni bucle.
+    expect(root.querySelector("canvas, svg")).toBeNull()
     const results = await axe.run(container)
     expect(results.violations.map((issue) => issue.id)).toEqual([])
-  })
-
-  it("animates while the tab is visible and the shared pause is off", () => {
-    media({ fine: true })
-    const { raf, cancel, hide } = stage()
-    const listen = vi.spyOn(window, "addEventListener")
-    const { container } = render(<GlobalProceduralBackdrop />)
-    const root = container.querySelector<HTMLElement>(".gb")!
-    expect(raf).toHaveBeenCalledTimes(1)
-    expect(listen.mock.calls.map(([type]) => type)).toContain("pointermove")
-    hide(true)
-    expect(cancel).toHaveBeenCalledTimes(1)
-    expect(root.dataset.paused).toBe("")
-    hide(false)
-    expect(raf).toHaveBeenCalledTimes(2)
-    act(() => setMotionPaused(true))
-    expect(cancel).toHaveBeenCalledTimes(2)
-    expect(root.dataset.paused).toBe("")
-  })
-
-  it("moves the grid with the page scroll, wrapping on its 160 px period", () => {
-    media({ fine: true })
-    const { tick } = stage()
-    const { container } = render(<GlobalProceduralBackdrop />)
-    Object.defineProperty(window, "scrollY", { configurable: true, value: 1400 })
-    tick()
-    // 1400 × 0,12 = 168 → 168 mod 160 = 8.
-    expect(container.querySelector<HTMLElement>(".gb-grid")!.style.transform).toBe("translate3d(0.00px, -8.00px, 0)")
-    Object.defineProperty(window, "scrollY", { configurable: true, value: 0 })
-  })
-
-  it("drifts on its own on touch, without pointer listeners", () => {
-    media({ fine: false })
-    const { raf } = stage()
-    const listen = vi.spyOn(window, "addEventListener")
-    render(<GlobalProceduralBackdrop />)
-    expect(raf).toHaveBeenCalledTimes(1)
-    expect(listen.mock.calls.filter(([type]) => String(type).startsWith("pointer"))).toEqual([])
-  })
-
-  it("draws one still frame with reduced motion", () => {
-    media({ reduce: true })
-    const { ctx, raf } = stage()
-    render(<GlobalProceduralBackdrop />)
-    expect(raf).not.toHaveBeenCalled()
-    expect(ctx.arc).toHaveBeenCalled()
   })
 })
 
@@ -619,104 +570,5 @@ describe("DraggableCards", () => {
     // Rebasa el destino (rebote) y se asienta en menos de un segundo.
     expect(Math.max(...points)).toBeGreaterThan(1)
     expect(duration).toBeLessThan(1000)
-  })
-})
-
-describe("GooeyBlob", () => {
-  const frame = () => render(<div><GooeyBlob /></div>)
-
-  it("fuses its lobes with a metaball filter, hidden from assistive tech", async () => {
-    media()
-    stage()
-    const { container } = frame()
-    const root = container.querySelector(".goo")!
-    expect(root.getAttribute("aria-hidden")).toBe("true")
-    expect(root.querySelector("filter feGaussianBlur")).toBeTruthy()
-    expect(root.querySelector("filter feColorMatrix")?.getAttribute("values")).toMatch(/0 0 0 24 -10$/)
-    expect(root.querySelectorAll("g[filter] circle").length).toBe(8)
-    const results = await axe.run(container)
-    expect(results.violations.map((issue) => issue.id)).toEqual([])
-  })
-
-  it("moves only on screen, with the tab visible and the shared pause off, leaning toward a fine pointer", () => {
-    media({ fine: true })
-    const { io, raf, cancel, tick } = stage()
-    const listen = vi.spyOn(HTMLElement.prototype, "addEventListener")
-    const { container } = frame()
-    const area = container.firstElementChild
-    expect(listen.mock.calls.filter((_, i) => listen.mock.contexts[i] === area).map(([type]) => type)).toEqual(["pointermove", "pointerleave"])
-    expect(raf).not.toHaveBeenCalled()
-    io.enter()
-    expect(raf).toHaveBeenCalledTimes(1)
-    const lobe = container.querySelectorAll("circle")[1]
-    const before = lobe.getAttribute("cx")
-    tick()
-    expect(lobe.getAttribute("cx")).not.toBe(before)
-    act(() => setMotionPaused(true))
-    expect(cancel).toHaveBeenCalledTimes(1)
-  })
-
-  it("rests as a still shape with reduced motion: no loop and no listeners", () => {
-    media({ reduce: true, fine: true })
-    const { io, raf } = stage()
-    const listen = vi.spyOn(HTMLElement.prototype, "addEventListener")
-    const { container } = frame()
-    io.enter()
-    expect(raf).not.toHaveBeenCalled()
-    expect(listen.mock.contexts.filter((context) => context === container.firstElementChild)).toEqual([])
-  })
-})
-
-describe("CursorSwarm", () => {
-  const LABELS = ["idea", "diseño", "código", "pruebas", "deploy"]
-  const section = () => render(<section aria-label="Contacto"><p>¿Qué sistema necesitas?</p><CursorSwarm labels={LABELS} /></section>)
-
-  it.each([{ fine: false }, { fine: true, reduce: true }])("renders nothing and listens to nothing with %o", (options) => {
-    media(options)
-    const listen = vi.spyOn(HTMLElement.prototype, "addEventListener")
-    const { container } = section()
-    expect(container.querySelector(".swarm")).toBeNull()
-    // React delega en el contenedor raíz; aquí sólo cuentan los de la sección.
-    expect(listen.mock.contexts.filter((context) => context === container.querySelector("section"))).toEqual([])
-  })
-
-  it("follows a fine pointer with staggered, labelled cursors and pauses off screen", async () => {
-    media({ fine: true })
-    const { io, raf, cancel, tick } = stage()
-    const { container } = section()
-    const layer = container.querySelector<HTMLElement>(".swarm")!
-    expect(layer.getAttribute("aria-hidden")).toBe("true")
-    expect([...layer.querySelectorAll(".swarm-label")].map((label) => label.textContent)).toEqual(LABELS)
-    const area = container.querySelector("section")!
-    fireEvent.pointerMove(area, { clientX: 400, clientY: 200 })
-    expect(layer.dataset.active).toBe("")
-    expect(raf).toHaveBeenCalledTimes(1)
-    fireEvent.pointerMove(area, { clientX: 600, clientY: 260 })
-    tick()
-    // Cada cursor recorre una fracción menor de su camino que el anterior: llegan escalonados.
-    const x = [...layer.querySelectorAll<HTMLElement>(".swarm-cursor")].map((cursor) => Number(/translate3d\(([-\d.]+)px/.exec(cursor.style.transform)![1]))
-    const share = x.map((value, i) => (value - 400) / (200 + SLOTS[i][0]))
-    expect(share.every((value, i) => value > 0 && value < 1 && (i === 0 || value < share[i - 1]))).toBe(true)
-    io.leave()
-    expect(cancel).toHaveBeenCalled()
-    expect(layer.dataset.active).toBeUndefined()
-    const results = await axe.run(container)
-    expect(results.violations.map((issue) => issue.id)).toEqual([])
-  })
-})
-
-describe("pinned trajectory", () => {
-  it("ships four chapters in reading order with a visual-only index", async () => {
-    media()
-    const { container } = render(<TrajectorySection lang="es" />)
-    expect(container.querySelector<HTMLElement>(".pin")?.style.getPropertyValue("--chapters")).toBe("4")
-    const chapters = [...container.querySelectorAll<HTMLElement>(".pin-stage > .pin-chapter")]
-    expect(chapters.map((chapter) => chapter.style.getPropertyValue("--i"))).toEqual(["0", "1", "2", "3"])
-    expect(chapters.map((chapter) => chapter.querySelector("h3")?.textContent)).toEqual(["Perfil profesional", "Experiencia", "Desarrollo", "Herramientas y datos"])
-    const index = container.querySelector(".pin-index")!
-    expect(index.getAttribute("aria-hidden")).toBe("true")
-    expect(index.querySelectorAll(".pin-bar")).toHaveLength(4)
-    const results = await axe.run(container, { rules: { "color-contrast": { enabled: false } } })
-    expect(results.violations.map((issue) => issue.id)).toEqual([])
   })
 })

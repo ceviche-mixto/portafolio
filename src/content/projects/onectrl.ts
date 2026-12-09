@@ -2,8 +2,9 @@ import type { Project } from "./types"
 
 /**
  * OneCtrl es el sistema de un equipo en el que contribuyo desde noviembre de
- * 2026. El caso describe sus mecanismos en alto nivel y como del sistema: sin
- * código, rutas internas, nombres de columnas, límites ni datos de clientes.
+ * 2026. El caso lo describe a nivel de producto y como del sistema: sin
+ * código, rutas internas, nombres de columnas, límites, datos de clientes ni
+ * cómo se aísla la información de cada negocio.
  *
  * Recuento de pruebas obtenido con `pytest --collect-only` el 18 de noviembre de 2026.
  */
@@ -13,20 +14,20 @@ export const onectrl: Project = {
   status: "production",
   relation: "contribution",
   role: {
-    es: "Desarrollador e investigador de software · desde nov. 2026",
-    en: "Software developer and researcher · since Nov 2026",
+    es: "Desarrollador e investigador de software en equipo · desde nov. 2026",
+    en: "Software developer and researcher on the team · since Nov 2026",
   },
   url: "https://www.onectrl.es/",
   repo: null,
   codeOnRequest: false,
   stack: ["Python", "Flask", "MySQL", "pytest", "PythonAnywhere"],
   summary: {
-    es: "Operaciones de distintos negocios en una sola plataforma, con los datos de cada uno aislados.",
-    en: "Operations for different businesses on one platform, with each business’s data kept apart.",
+    es: "SaaS de un equipo: operaciones de distintos negocios en una sola plataforma, con los datos de cada uno aislados.",
+    en: "A team-built SaaS: operations for different businesses on one platform, with each business’s data kept apart.",
   },
   problem: {
-    es: "Cada negocio necesita su catálogo, ventas y clientes sin ver los de otro, aunque compartan la misma base.",
-    en: "Each business needs its own catalog, sales and customers without seeing anyone else’s, even on a shared database.",
+    es: "Cada negocio necesita su catálogo, ventas y clientes sin ver los de otro, aunque usen la misma plataforma.",
+    en: "Each business needs its own catalog, sales and customers without seeing anyone else’s, even on the same platform.",
   },
   headline: {
     es: "Operaciones de distintos negocios en una plataforma",
@@ -37,12 +38,12 @@ export const onectrl: Project = {
     en: "A multi-business SaaS in production, built by a team: operational modules such as sales, inventory and invoicing on one Flask application with MySQL.",
   },
   responsibility: {
-    es: "Desarrollador e investigador de software desde noviembre de 2026. Desarrollo y mejoro módulos operativos, investigo soluciones antes de implementarlas, corrijo errores, escribo pruebas y mantengo el sistema en producción.",
-    en: "Software developer and researcher since November 2026. I build and improve operational modules, research solutions before implementing them, fix bugs, write tests and maintain the system in production.",
+    es: "Formo parte del equipo desde noviembre de 2026 como desarrollador e investigador de software. Con el equipo desarrollo y mejoro módulos operativos, investigo soluciones antes de implementarlas, corrijo errores, escribo pruebas y mantengo el sistema en producción.",
+    en: "I joined the team in November 2026 as a software developer and researcher. With the team I build and improve operational modules, research solutions before implementing them, fix bugs, write tests and maintain the system in production.",
   },
   constraint: {
-    es: "Un solo despliegue atiende a varios negocios: toda consulta tiene que quedar acotada al negocio de la sesión, también en las cargas masivas.",
-    en: "One deployment serves several businesses: every query has to stay scoped to the session’s business, bulk imports included.",
+    es: "Una sola plataforma atiende a varios negocios: ninguno puede ver la información de otro, tampoco en las cargas masivas.",
+    en: "One platform serves several businesses: none of them can see another’s information, bulk imports included.",
   },
   cover: {
     src: "/images/projects/onectrl-portada.png",
@@ -64,8 +65,8 @@ export const onectrl: Project = {
       {
         title: { es: "Sesión y negocio activo", en: "Session and active business" },
         body: {
-          es: "Al iniciar sesión, el servidor fija el negocio activo y acota a él cada consulta posterior.",
-          en: "On sign-in, the server pins the active business and scopes every later query to it.",
+          es: "Al iniciar sesión, cada persona trabaja dentro de su negocio y sólo ve la información de ese negocio.",
+          en: "After signing in, each person works inside their own business and only sees that business’s information.",
         },
       },
       {
@@ -95,20 +96,20 @@ export const onectrl: Project = {
     {
       id: "aislamiento-por-negocio",
       title: {
-        es: "Aislamiento por negocio en una base compartida",
-        en: "Per-business isolation on a shared database",
+        es: "Cada negocio, en su propio espacio",
+        en: "Each business in its own space",
       },
       need: {
-        es: "Que un usuario no pueda leer ni escribir datos de otro negocio en una base compartida.",
-        en: "A user must not read or write another business’s data on a shared database.",
+        es: "Que varios negocios usen la misma plataforma sin que ninguno vea la información de otro.",
+        en: "Several businesses use the same platform without any of them seeing another’s information.",
       },
       choice: {
-        es: "El negocio activo vive en la sesión del servidor y acota cada consulta, también las cargas masivas. Todo cambio que hago conserva ese acotamiento.",
-        en: "The active business lives in the server session and scopes every query, bulk imports included. Every change I make keeps that scoping.",
+        es: "Cada negocio opera en su propio espacio aislado, sin ver información de otros clientes, también al importar catálogos. Cada cambio que hago con el equipo respeta ese aislamiento.",
+        en: "Each business operates in its own isolated space, without seeing other customers’ information, catalog imports included. Every change I make with the team respects that isolation.",
       },
       cost: {
-        es: "El aislamiento depende de que cada consulta nueva incluya el filtro: es disciplina en el código, no una base por cliente.",
-        en: "Isolation depends on every new query including the filter: it is discipline in the code, not one database per customer.",
+        es: "Cada módulo nuevo se diseña y se prueba pensando en ese aislamiento desde el inicio, no al final.",
+        en: "Every new module is designed and tested with that isolation in mind from the start, not at the end.",
       },
       proof: {
         es: "La suite del sistema recoge 278 pruebas con pytest (recuento del 18 de noviembre de 2026).",
@@ -142,8 +143,8 @@ export const onectrl: Project = {
   evidence: {
     asOf: "2026-11-18",
     source: {
-      es: "Revisado con acceso al repositorio privado del equipo y en la versión pública.",
-      en: "Checked with access to the team’s private repository and on the public version.",
+      es: "Revisado como parte del equipo y en la versión pública.",
+      en: "Checked as part of the team and on the public version.",
     },
     items: [
       { label: { es: "Mi participación", en: "My involvement" }, value: { es: "Desde nov. 2026", en: "Since Nov 2026" }, note: { es: "en curso", en: "ongoing" } },

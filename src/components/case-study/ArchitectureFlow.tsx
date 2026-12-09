@@ -43,7 +43,7 @@ export function ArchitectureFlow({
           </span>
           <div className="min-w-0 flex-1 pt-2">
             <h3 className="font-semibold text-foreground">{step.title[lang]}</h3>
-            <p className="mt-2 text-sm leading-relaxed text-body">{step.body[lang]}</p>
+            <p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-body">{step.body[lang]}</p>
             {panels?.[index] && <div className="step-panel-inline mt-4">{panels[index]}</div>}
           </div>
         </li>

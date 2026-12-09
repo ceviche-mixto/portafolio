@@ -34,10 +34,12 @@ const PADS = CABLES.flatMap((points) => [points[0], points.at(-1)!])
  * con el papel mientras unas pistas de circuito SVG bajan hacia «Trabajo
  * seleccionado» con pulsos ligados al scroll (globals.css, `.hero-cables`).
  *
- * El titular se decodifica letra a letra (`PixelText`, sólo CSS) y espera a
- * la intro (SplashLoader) en la primera visita. La pausa del movimiento
- * continuo vive en la cabecera (`MotionPauseToggle`). Los proyectos no se
- * nombran aquí: GRADEO abre la sección siguiente. Toda la decoración es
+ * El titular se decodifica letra a letra (`PixelText`, sólo CSS) y en la
+ * primera visita arranca cuando cae la cortina de la intro (SplashLoader). La
+ * pausa del movimiento continuo vive en la cabecera (`MotionPauseToggle`), que
+ * pasa a tinta mientras está sobre este bloque (`data-header-ink`, SiteNav).
+ * Los proyectos no se nombran aquí: GRADEO abre la sección siguiente, que a
+ * 1440 × 900 ya asoma en la primera pantalla. Toda la decoración es
  * `aria-hidden` y `pointer-events: none`; el texto se mide contra la tinta sólida.
  */
 export function HeroSection({ lang }: { lang: Language }) {
@@ -45,11 +47,11 @@ export function HeroSection({ lang }: { lang: Language }) {
 
   return (
     <section aria-labelledby="hero-titulo" className="relative w-full">
-      <div className="theme-ink hero-ink relative overflow-clip">
+      <div data-header-ink className="theme-ink relative overflow-clip">
         <div aria-hidden="true" className="hud-glow pointer-events-none absolute inset-0" />
         <div aria-hidden="true" className="hud-scan pointer-events-none absolute inset-0" />
         <div aria-hidden="true" className="hud-sweep pointer-events-none absolute inset-x-0 top-0" />
-        <div className="relative mx-auto max-w-[1180px] px-[clamp(1.25rem,5vw,3rem)] pt-[clamp(10.5rem,30vw,12rem)] pb-[clamp(2.5rem,6vw,5.5rem)] text-center sm:pt-[clamp(8rem,6rem+6vw,14rem)]">
+        <div className="relative mx-auto max-w-[1180px] px-[clamp(1.25rem,5vw,3rem)] pt-[clamp(6rem,3rem+4.5vw,11rem)] pb-[clamp(1.75rem,2.5vw,3.5rem)] text-center">
           <p className="font-mono text-[clamp(0.6875rem,0.6rem+0.3vw,0.9375rem)] tracking-[0.14em] text-balance text-[#00F0FF] uppercase sm:tracking-[0.22em]">
             <span aria-hidden="true" className="relative mr-3 inline-flex size-2.5 align-[-1px]">
               <span className="hud-ping absolute inset-0 rounded-full bg-[#00F0FF]" />
@@ -59,14 +61,14 @@ export function HeroSection({ lang }: { lang: Language }) {
           </p>
           <h1
             id="hero-titulo"
-            className="mx-auto mt-[clamp(1.25rem,2vw,2rem)] max-w-[22ch] text-[clamp(2.1rem,1.2rem+4vw,5.75rem)] leading-[1.06] font-bold tracking-[-0.035em] text-balance text-foreground"
+            className="mx-auto mt-[clamp(1.25rem,2vw,2rem)] max-w-[22ch] text-[clamp(2.1rem,1.2rem+3.5vw,5.5rem)] leading-[1.06] font-bold tracking-[-0.035em] text-balance text-foreground"
           >
             <PixelText text={t.hero.title} />
           </h1>
           <p className="mx-auto mt-[clamp(1.25rem,2vw,2rem)] max-w-[clamp(36rem,45vw,48rem)] text-[clamp(1rem,0.9rem+0.45vw,1.375rem)] leading-relaxed text-body">
             {t.hero.subtitle}
           </p>
-          <div className="mt-[clamp(2rem,3vw,3rem)] flex flex-wrap justify-center gap-3">
+          <div className="mt-[clamp(1.75rem,2.2vw,2.5rem)] flex flex-wrap justify-center gap-3">
             <a href="#proyectos" className={cn(buttonVariants(), "hover:shadow-[0_0_28px_-4px_rgba(0,240,255,0.6)]")}>
               <span>{t.hero.primary}</span>
             </a>

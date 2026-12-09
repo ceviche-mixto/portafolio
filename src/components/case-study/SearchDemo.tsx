@@ -12,11 +12,11 @@ const NAMES = [
 ] as const
 
 const ROWS = 3
-const EXAMPLES = { accent: "Lucia Morales", typo: "Lucia Morlaes" } as const
+const EXAMPLES = { noAccent: "Lucia Morales", typo: "Lucia Morlaes" } as const
 
 export type SearchDemoCopy = {
   label: string
-  withAccent: string
+  noAccent: string
   withTypo: string
   disclaimer: string
   flow: string
@@ -141,8 +141,8 @@ export function SearchDemo({ lang, copy }: { lang: "es" | "en"; copy: SearchDemo
             className="mt-2 min-h-11 w-full rounded-xl border border-border bg-background px-4 text-base text-foreground focus-visible:border-highlight"
           />
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" onClick={() => pick(EXAMPLES.accent)} className={buttonVariants({ variant: "secondary" })}>
-              <span>{copy.withAccent}</span>
+            <button type="button" onClick={() => pick(EXAMPLES.noAccent)} className={buttonVariants({ variant: "secondary" })}>
+              <span>{copy.noAccent}</span>
             </button>
             <button type="button" onClick={() => pick(EXAMPLES.typo)} className={buttonVariants({ variant: "secondary" })}>
               <span>{copy.withTypo}</span>

@@ -31,8 +31,8 @@ const es = {
   lang: { switchLabel: 'EN', switchName: 'English version' },
   hero: {
     eyebrow: `${IDENTITY.name} // Chiclayo, PE`,
-    title: 'Desarrollo software con obsesión por el detalle.',
-    subtitle: 'Desarrollador full-stack enfocado en arquitectura limpia, rendimiento real e interfaces que se sienten vivas.',
+    title: 'Construyo software rápido, confiable y en producción.',
+    subtitle: 'Desarrollador de software full-stack. Disponible para roles y proyectos en remoto o híbrido.',
     primary: 'Ver proyectos',
     secondary: 'Ver CV (PDF)',
     availability: 'Chiclayo, Perú · Remoto / Híbrido',
@@ -100,9 +100,9 @@ const es = {
     next: 'Siguiente caso',
     demo: {
       title: 'Prueba la búsqueda',
-      intro: 'La misma regla que usa GRADEO en producción: similitud por trigramas con umbral 0,1 o coincidencia por subcadena, ordenada por similitud. Escribe un nombre con una tilde de menos o una letra cambiada.',
+      intro: 'Aunque escribas mal un nombre o le falte una tilde, GRADEO encuentra al docente. Usa la misma regla que en producción: similitud por trigramas con umbral 0,1 o coincidencia por subcadena, ordenada por similitud. Escribe un nombre con una tilde de menos o una letra cambiada.',
       label: 'Nombre del docente (ejemplos ficticios)',
-      withAccent: 'Con tilde',
+      noAccent: 'Sin tilde',
       withTypo: 'Con error',
       disclaimer: 'Ilustra pg_trgm; no consulta la base',
       flow: 'consulta → trigramas → candidatos con similitud ≥ {threshold} o subcadena → orden por similitud. Sin unaccent: «í» y «i» son trigramas distintos.',
@@ -117,7 +117,7 @@ const es = {
       snapshotNote: 'Consultado en producción el {date}. La lectura en vivo no respondió en la última regeneración.',
       professors: 'Docentes indexados',
       reviews: 'Reseñas aprobadas',
-      rlsTables: 'Tablas con RLS',
+      rlsTables: 'Tablas protegidas',
     },
   },
   cv: {
@@ -127,7 +127,7 @@ const es = {
     documentNote: 'PDF en español · 1 página.',
     profile: {
       title: 'Perfil profesional',
-      content: 'Construyo y mantengo software en producción. GRADEO es mi producto: lo creé y soy su único desarrollador. En OneCtrl trabajo como desarrollador e investigador de software en módulos operativos, corrección de errores, pruebas y mantenimiento. FARMAPLUS resuelve la venta farmacéutica con trazabilidad por lote.',
+      content: 'Construyo y mantengo software en producción. GRADEO es mi producto: lo creé y soy su único desarrollador. En OneCtrl formo parte del equipo como desarrollador e investigador de software: módulos operativos, corrección de errores, pruebas y mantenimiento. FARMAPLUS resuelve la venta farmacéutica con trazabilidad por lote.',
     },
     experience: {
       title: 'Experiencia',
@@ -164,8 +164,6 @@ const es = {
     copiedPill: '¡Copiado!',
     copyFailed: 'No se pudo copiar. Selecciona el correo o abre el enlace para escribir.',
     orFind: 'También en',
-    // Etiquetas del enjambre de cursores: las fases de construir un sistema juntos.
-    swarm: ['idea', 'diseño', 'código', 'pruebas', 'deploy'],
     rights: 'Todos los derechos reservados.',
     builtWith: 'Hecho con Next.js, Tailwind y Postgres.',
   },
@@ -182,8 +180,8 @@ const en: TranslationDict = {
   lang: { switchLabel: 'ES', switchName: 'versión en español' },
   hero: {
     eyebrow: `${IDENTITY.name} // Chiclayo, PE`,
-    title: 'I build software with an obsession for craft.',
-    subtitle: 'Full-stack developer focused on clean architecture, real performance, and interfaces that feel alive.',
+    title: 'I build fast, reliable software that runs in production.',
+    subtitle: 'Full-stack software developer. Available for remote or hybrid roles and projects.',
     primary: 'Explore projects',
     secondary: 'View CV (PDF)',
     availability: 'Peru (UTC-5) · Remote / Hybrid',
@@ -251,9 +249,9 @@ const en: TranslationDict = {
     next: 'Next case study',
     demo: {
       title: 'Try the search',
-      intro: 'The same rule GRADEO runs in production: trigram similarity with a 0.1 threshold or a substring match, ordered by similarity. Type a name with a missing accent or a swapped letter.',
+      intro: 'Even if a name is misspelled or missing an accent, GRADEO still finds the professor. It uses the same rule as in production: trigram similarity with a 0.1 threshold or a substring match, ordered by similarity. Type a name with a missing accent or a swapped letter.',
       label: 'Professor name (fictional examples)',
-      withAccent: 'Missing accent',
+      noAccent: 'Missing accent',
       withTypo: 'With a typo',
       disclaimer: 'Illustrates pg_trgm; does not query the database',
       flow: 'query → trigrams → candidates with similarity ≥ {threshold} or substring → ordered by similarity. No unaccent: “í” and “i” are different trigrams.',
@@ -268,7 +266,7 @@ const en: TranslationDict = {
       snapshotNote: 'Queried in production on {date}. The live reading did not respond in the latest regeneration.',
       professors: 'Indexed professors',
       reviews: 'Approved reviews',
-      rlsTables: 'Tables with RLS',
+      rlsTables: 'Protected tables',
     },
   },
   cv: {
@@ -278,7 +276,7 @@ const en: TranslationDict = {
     documentNote: 'English PDF · 1 page.',
     profile: {
       title: 'Professional profile',
-      content: 'I build and maintain software in production. GRADEO is my product: I created it and I am its sole developer. At OneCtrl I work as a software developer and researcher on operational modules, bug fixing, testing and maintenance. FARMAPLUS handles pharmacy sales with batch traceability.',
+      content: 'I build and maintain software in production. GRADEO is my product: I created it and I am its sole developer. At OneCtrl I am part of the team as a software developer and researcher: operational modules, bug fixing, testing and maintenance. FARMAPLUS handles pharmacy sales with batch traceability.',
     },
     experience: {
       title: 'Experience',
@@ -315,7 +313,6 @@ const en: TranslationDict = {
     copiedPill: 'Copied!',
     copyFailed: 'Could not copy. Select the email address or open the link to write.',
     orFind: 'Also on',
-    swarm: ['idea', 'design', 'code', 'tests', 'deploy'],
     rights: 'All rights reserved.',
     builtWith: 'Built with Next.js, Tailwind and Postgres.',
   },

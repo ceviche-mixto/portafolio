@@ -268,107 +268,6 @@
   }
 }
 
-/* ── Trayectoria fijada (pinned scroll) ─────────────────────────────────────
-   Base —móvil, tablet, escritorio bajo, movimiento reducido o sin
-   `animation-timeline`—: la rejilla de siempre, todo a la vista y scroll
-   nativo, sin nada que atrape el gesto vertical.
-   Escritorio ≥ 1024 × 700 con movimiento: `.pin` mide 85vh por capítulo y el
-   marco queda fijo bajo la cabecera. El avance `contain` de la pista (de que
-   el marco se fija a que se suelta) reparte un tramo por capítulo: el actual
-   sube y se aleja mientras el siguiente llega desde abajo. Cada capítulo
-   anima en su tramo ampliado un 20 % por cada lado, así que en el cambio uno
-   se va mientras el otro llega. El índice
-   rellena su barra con el mismo avance. Las cuatro tarjetas comparten celda:
-   el alto es el de la más alta desde el primer HTML (CLS 0). */
-.pin-index {
-  display: none;
-}
-/* La opacidad cambia en la parte central de cada fase: en el cruce los dos
-   capítulos están por debajo del 20 %, así que nunca se leen dos textos a la
-   vez y el escenario tampoco queda vacío. */
-@keyframes pin-chapter {
-  0% { opacity: 0; transform: translate3d(0, 16%, 0) rotateX(-12deg) scale(0.94); }
-  11.4% { opacity: 0; }
-  28.6%, 71.4% { opacity: 1; transform: none; }
-  88.6% { opacity: 0; }
-  100% { opacity: 0; transform: translate3d(0, -10%, -80px) scale(0.92); }
-}
-@keyframes pin-first {
-  0%, 71.4% { opacity: 1; transform: none; }
-  88.6% { opacity: 0; }
-  100% { opacity: 0; transform: translate3d(0, -10%, -80px) scale(0.92); }
-}
-@keyframes pin-last {
-  0% { opacity: 0; transform: translate3d(0, 16%, 0) rotateX(-12deg) scale(0.94); }
-  11.4% { opacity: 0; }
-  28.6%, 100% { opacity: 1; transform: none; }
-}
-@supports (animation-timeline: view()) {
-  @media (min-width: 1024px) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
-    .pin {
-      height: calc(var(--chapters) * 85vh);
-      view-timeline: --pin block;
-      view-timeline-inset: var(--header-height) 0px;
-    }
-    .pin-frame {
-      position: sticky;
-      top: var(--header-height);
-      display: grid;
-      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-      gap: 4rem;
-      align-items: center;
-      height: calc(100vh - var(--header-height));
-    }
-    .pin-intro {
-      margin: 0;
-    }
-    .pin-index {
-      display: grid;
-      gap: 1rem;
-      margin-top: 2.5rem;
-    }
-    .pin-bar > span {
-      transform-origin: 0 50%;
-      animation: scroll-progress linear both;
-      animation-timeline: --pin;
-      animation-range: contain calc(var(--i) * 100% / var(--chapters)) contain calc((var(--i) + 1) * 100% / var(--chapters));
-    }
-    .pin-stage {
-      container-type: inline-size;
-      grid-template-columns: minmax(0, 1fr);
-      grid-auto-rows: auto;
-      perspective: 1400px;
-    }
-    /* Cada tarjeta con su alto, centrada en la celda: la de chips no queda vacía. */
-    .pin-stage > .pin-chapter {
-      grid-area: 1 / 1;
-      align-self: center;
-      animation: pin-chapter linear both;
-      animation-timeline: --pin;
-      animation-range:
-        contain calc((var(--i) - 0.2) * 100% / var(--chapters))
-        contain calc((var(--i) + 1.2) * 100% / var(--chapters));
-    }
-    .pin-stage > .pin-chapter > * {
-      height: auto;
-    }
-    .pin-stage > .pin-chapter:first-child {
-      animation-name: pin-first;
-    }
-    .pin-stage > .pin-chapter:last-child {
-      animation-name: pin-last;
-    }
-    /* Con ancho, las dos experiencias van lado a lado: la tarjeta cabe en el marco. */
-    @container (min-width: 40rem) {
-      .pin-jobs {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 2rem;
-      }
-    }
-  }
-}
-
 /* ── Tarjetas ────────────────────────────────────────────────────────────────
    Zoom de la imagen sólo con puntero fino; respuesta inmediata al pulsar en
    cualquier dispositivo. Sin movimiento ligado al scroll. */
@@ -620,62 +519,6 @@
   }
 }
 
-/* Mancha líquida (GooeyBlob) detrás del mazo. Marco acotado con `contain:
-   strict`; el SVG se rasteriza a mitad de tamaño y el compositor lo escala ×2:
-   el filtro metaball trabaja sobre un cuarto de los píxeles. */
-.goo {
-  position: absolute;
-  inset: -3rem 0;
-  contain: strict;
-  pointer-events: none;
-  opacity: 0.55;
-}
-.goo svg {
-  width: 50%;
-  height: 50%;
-  transform: scale(2);
-  transform-origin: 0 0;
-  will-change: transform;
-}
-
-/* Enjambre de cursores (CursorSwarm). Sólo se monta con puntero fino; el JS
-   mueve cada cursor y esta capa aparece al entrar el puntero en la sección. */
-.swarm {
-  position: absolute;
-  inset: 0;
-  z-index: 20;
-  overflow: clip;
-  pointer-events: none;
-  opacity: 0;
-}
-.swarm[data-active] {
-  opacity: 1;
-}
-.swarm-cursor {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: flex;
-  align-items: flex-start;
-  will-change: transform;
-}
-.swarm-label {
-  margin: 14px 0 0 -2px;
-  padding: 2px 8px;
-  border-radius: 9999px;
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
-  font-size: 11px;
-  line-height: 16px;
-  font-weight: 600;
-  white-space: nowrap;
-  box-shadow: 0 6px 14px -8px rgb(21 23 28 / 0.5);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .swarm {
-    transition: opacity 220ms ease;
-  }
-}
-
 /* Vista previa flotante (HoverImageReveal). Sólo se monta con puntero fino;
    el JS mueve la capa y el revelado es esta transición de 180 ms. */
 .hover-reveal {
@@ -912,19 +755,20 @@
 @media (prefers-reduced-motion: no-preference) {
   .px-char {
     animation: px-settle 480ms step-end backwards;
-    animation-delay: calc(var(--i) * 24ms);
+    animation-delay: calc(var(--i) * 12ms);
   }
   .px-char::before {
     animation: px-decode 300ms step-end backwards;
-    animation-delay: calc(var(--i) * 24ms);
+    animation-delay: calc(var(--i) * 12ms);
   }
   .px-char:nth-child(even)::before {
     animation-name: px-decode-alt;
   }
-  /* Primera carga de la sesión: espera a que la cortina de la intro (SplashLoader) lo descubra. */
+  /* Primera carga de la sesión: arranca cuando cae la cortina de la intro
+     (SplashLoader, 1820 ms), así se descifra mientras se descubre. */
   html[data-splash] .px-char,
   html[data-splash] .px-char::before {
-    animation-delay: calc(1920ms + var(--i) * 24ms);
+    animation-delay: calc(1850ms + var(--i) * 12ms);
   }
 }
 
@@ -974,29 +818,28 @@
 }
 
 /* ── Hero a sangre: tinta, difuminado y pistas de circuito ──────────────────
-   La tinta del hero es algo más profunda que `.theme-ink` (mismos tokens de
-   texto, mismo contraste o más). El difuminado baja de esa tinta a
-   transparente, no a papel: debajo ya está el papel del body y el fondo
-   global (`.gb`), que así asoma poco a poco en vez de cortarse en una línea.
-   Las paradas siguen una curva suave para que no se note la banda. */
-.hero-ink {
-  --background: #12151e;
-}
+   El hero usa la tinta de `.theme-ink` (#15171C), la misma de Ingeniería y
+   del pie. El difuminado baja de esa tinta a transparente, no a papel: debajo
+   ya está el papel del body y la retícula global (`.gb`), que así asoma poco
+   a poco en vez de cortarse en una línea. Las paradas siguen una curva suave
+   para que no se note la banda. */
 /* Alto fijo desde el primer HTML (CLS 0): 120 px en móvil, 210 px a partir de
    ~2330 px. `LogoRunner` escala logo, pinchos y saltos con este alto. */
 .runner {
   height: clamp(120px, 9vw, 210px);
 }
 .hero-fade {
-  height: clamp(160px, 15.3vw, 420px);
+  /* 11vw: en escritorio quedan 158 de las 220 unidades del SVG a la vista,
+     y las pistas acaban en 150. */
+  height: clamp(120px, 11vw, 440px);
   background: linear-gradient(
     to bottom,
-    #12151e,
-    rgb(18 21 30 / 0.86) 18%,
-    rgb(18 21 30 / 0.6) 40%,
-    rgb(18 21 30 / 0.3) 62%,
-    rgb(18 21 30 / 0.1) 82%,
-    rgb(18 21 30 / 0)
+    #15171c,
+    rgb(21 23 28 / 0.86) 18%,
+    rgb(21 23 28 / 0.6) 40%,
+    rgb(21 23 28 / 0.3) 62%,
+    rgb(21 23 28 / 0.1) 82%,
+    rgb(21 23 28 / 0)
   );
   view-timeline: --cables block;
 }
@@ -1021,64 +864,37 @@
   }
 }
 
-/* ── Fondo procedural global (GlobalProceduralBackdrop) ─────────────────────
-   Fijo detrás de toda la portada (`fixed inset-0 -z-10`): retícula de plano
-   (estas capas CSS), horizonte (SVG) y canvas. El velo es una máscara: plena
-   intensidad en los márgenes, algo más de la mitad en la columna del texto.
-   Las secciones no pintan fondo propio para que se vea al hacer scroll. */
+/* ── Fondo global (GlobalBackdrop) ──────────────────────────────────────────
+   Fijo detrás de toda la portada (`fixed inset-0 -z-10`): una retícula de
+   plano tenue y quieta. El neón y el movimiento viven sólo en el hero. El velo
+   es una máscara: plena en los márgenes y a menos de la mitad en la columna
+   del texto. Las secciones de papel no pintan fondo propio. */
 .gb {
   overflow: clip;
-  mask-image: linear-gradient(90deg, #000, rgb(0 0 0 / 0.58) 24%, rgb(0 0 0 / 0.58) 76%, #000);
+  mask-image: linear-gradient(90deg, #000, rgb(0 0 0 / 0.4) 24%, rgb(0 0 0 / 0.4) 76%, #000);
 }
 @media (max-width: 767px) {
   .gb {
-    mask-image: linear-gradient(90deg, #000, rgb(0 0 0 / 0.62) 30%, rgb(0 0 0 / 0.62) 70%, #000);
+    mask-image: linear-gradient(90deg, #000, rgb(0 0 0 / 0.4) 30%, rgb(0 0 0 / 0.4) 70%, #000);
   }
 }
-/* Mayor 160 px (cobalto) y menor 32 px (tinta). Sobra un periodo por lado: el
-   scroll la desplaza en módulo 160 y el parallax nunca descubre el borde. */
+/* Mayor 160 px (cobalto) y menor 32 px (tinta). */
 .gb-grid {
   position: absolute;
-  inset: -160px;
-  background-image:
-    linear-gradient(to right, rgb(37 59 214 / 0.14) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(37 59 214 / 0.14) 1px, transparent 1px),
-    linear-gradient(to right, rgb(21 23 28 / 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(21 23 28 / 0.05) 1px, transparent 1px);
-  background-size: 160px 160px, 160px 160px, 32px 32px, 32px 32px;
-  will-change: transform;
-}
-/* Horizonte al pie de la pantalla, más ancho que ella: recorre 96 px a lo
-   largo de la página y se funde hacia arriba. */
-.gb-band {
-  position: absolute;
-  bottom: -8px;
-  left: -120px;
-  width: calc(100% + 240px);
-  height: clamp(180px, 32vh, 300px);
-  mask-image: linear-gradient(to top, #000 50%, transparent);
-  will-change: transform;
-}
-.gb-band path {
-  vector-effect: non-scaling-stroke;
-}
-.gb-canvas {
-  position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
+  background-image:
+    linear-gradient(to right, rgb(37 59 214 / 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(37 59 214 / 0.08) 1px, transparent 1px),
+    linear-gradient(to right, rgb(21 23 28 / 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(21 23 28 / 0.035) 1px, transparent 1px);
+  background-size: 160px 160px, 160px 160px, 32px 32px, 32px 32px;
 }
-/* Ingeniería deja pasar el fondo: 0,88 mantiene el texto secundario sobre 5:1. */
-.theme-ink.ink-glass {
-  background-color: rgb(21 23 28 / 0.88);
-}
-
 /**
  * Movimiento reducido.
  *
- * Todo el movimiento depende de esta preferencia del sistema. Sólo el fondo
- * global y la escena del logo se mueven más de 5 s; comparten un botón de
- * pausa (WCAG 2.2.2).
+ * Todo el movimiento depende de esta preferencia del sistema. Sólo la escena
+ * del logo del hero se mueve más de 5 s; tiene un botón de pausa en la
+ * cabecera (WCAG 2.2.2).
  * Este bloque anula también el `scroll-smooth` del html (WCAG 2.3.3, técnica C39).
  */
 @media (prefers-reduced-motion: reduce) {
@@ -1104,8 +920,8 @@
 }
 
 /* La altura de la cabecera sigue al contenido, también con zoom de texto al 200 %. */
-:root { --header-height: 114px; }
-@media (min-width: 640px) { :root { --header-height: 70px; } }
+:root { --header-height: 63px; }
+@media (min-width: 640px) { :root { --header-height: 71px; } }
 /* Los destinos de ancla quedan por debajo de la cabecera fija. */
 main, main [id] { scroll-margin-top: calc(var(--header-height) + 24px); }
 

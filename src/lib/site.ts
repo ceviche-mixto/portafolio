@@ -63,6 +63,6 @@ export const CV_FILES = {
 export const NAV_SECTIONS = [
   { id: 'proyectos', es: 'Proyectos', en: 'Projects' },
   { id: 'ingenieria', es: 'Ingeniería', en: 'Engineering' },
-  { id: 'perfil', es: 'CV', en: 'CV' },
+  { id: 'perfil', es: 'Trayectoria', en: 'Track record' },
   { id: 'contacto', es: 'Contacto', en: 'Contact' },
 ] as const

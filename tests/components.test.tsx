@@ -49,8 +49,8 @@ describe("CV integrity and actions", () => {
 
 describe("hero", () => {
   it.each([
-    ["es", "Desarrollo software con obsesión por el detalle."],
-    ["en", "I build software with an obsession for craft."],
+    ["es", "Construyo software rápido, confiable y en producción."],
+    ["en", "I build fast, reliable software that runs in production."],
   ] as const)("introduces me in %s without naming projects, with only the two CTAs", (lang, title) => {
     browserStubs()
     const { container } = render(<HeroSection lang={lang} />)

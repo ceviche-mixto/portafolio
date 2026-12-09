@@ -5,7 +5,7 @@ import { matches, MOTION_OK } from "./media"
 import { useMotionPaused } from "./motion-pause"
 
 const LOGO = "/images/brand/logo-ceviche.webp"
-const COLORS = { cyan: "#00F0FF", magenta: "#FF2A85", cobalt: "#253BD6", glow: "#4F63FF", terracotta: "#ECA888", ink: "#12151E" }
+const COLORS = { cyan: "#00F0FF", magenta: "#FF2A85", cobalt: "#253BD6", glow: "#4F63FF", terracotta: "#ECA888", ink: "#15171C" }
 const TRAIL = [COLORS.cyan, COLORS.glow, COLORS.cobalt]
 const DEBRIS = [COLORS.cyan, COLORS.magenta, COLORS.cobalt, COLORS.terracotta]
 
@@ -23,6 +23,8 @@ const RUN = {
 /** Obstáculos de izquierda a derecha, en bucle: grupos de 1–3 pinchos y pads de lanzamiento. */
 const PATTERN = [1, 2, 0, 1, 3, 2, 0] as const // 0 = pad
 const MAX_DPR = 2
+/** En táctil, a 1x: el lienzo se ve igual de nítido a 120 px de alto y cuesta un cuarto de píxeles. */
+const COARSE = "(pointer: coarse)"
 const TAU = Math.PI * 2
 
 type Obstacle = { x: number; count: number; air: number; flash: number }
@@ -352,7 +354,7 @@ export function LogoRunner() {
       h = box.height
       s = h / 140
       speed = clamp(w / RUN.cross, RUN.speed)
-      dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR)
+      dpr = matches(COARSE) ? 1 : Math.min(window.devicePixelRatio || 1, MAX_DPR)
       canvas.width = Math.round(w * dpr)
       canvas.height = Math.round(h * dpr)
       // Sin bucle, el logo descansa sobre la pista antes del primer obstáculo.

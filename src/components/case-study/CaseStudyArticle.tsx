@@ -13,9 +13,10 @@ import { ArchitectureFlow } from "./ArchitectureFlow"
 import { StepObserver } from "./StepObserver"
 
 /**
- * Página de un caso. Sigue siempre la misma secuencia: resultado visible,
- * responsabilidad, restricción del dominio, arquitectura, decisiones con su
- * coste, evidencia y siguiente caso.
+ * Página de un caso. Sigue siempre la misma secuencia: resultado visible (y,
+ * si la hay, la demo justo después), responsabilidad, restricción del dominio,
+ * arquitectura, decisiones con su coste, evidencia y siguiente caso. El pie
+ * (`SiteFooter`) cierra con la salida a contacto.
  *
  * El titular sube carácter a carácter (`SplitText`), las cifras enteras de la
  * evidencia ruedan al entrar en pantalla (`Odometer`) y el enlace al siguiente
@@ -46,11 +47,11 @@ export function CaseStudyArticle({
   const d = own ? c : c.system
   const toc = [
     { id: "resultado", label: c.result },
+    ...(demo ? [{ id: "demo", label: c.demo.title }] : []),
     { id: "responsabilidad", label: c.responsibility },
     { id: "restriccion", label: c.constraint },
     { id: "arquitectura", label: c.architecture },
     { id: "decisiones", label: d.decisions },
-    ...(demo ? [{ id: "demo", label: c.demo.title }] : []),
     { id: "resultados", label: c.results },
   ]
 
@@ -58,9 +59,9 @@ export function CaseStudyArticle({
     <article aria-labelledby="caso-titulo" className="mx-auto max-w-5xl px-6 pt-36 pb-24 sm:pt-32 lg:px-10">
       <nav aria-label={c.breadcrumb}>
         <ol className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <li><Link href={home} className="underline-offset-4 hover:underline">{c.home}</Link></li>
+          <li><Link href={home} className="inline-flex min-h-11 min-w-11 items-center underline-offset-4 hover:underline">{c.home}</Link></li>
           <li aria-hidden="true">/</li>
-          <li><Link href={`${home}#proyectos`} className="underline-offset-4 hover:underline">{c.projects}</Link></li>
+          <li><Link href={`${home}#proyectos`} className="inline-flex min-h-11 min-w-11 items-center underline-offset-4 hover:underline">{c.projects}</Link></li>
           <li aria-hidden="true">/</li>
           <li aria-current="page" className="text-foreground">{project.name}</li>
         </ol>
@@ -71,7 +72,7 @@ export function CaseStudyArticle({
           <p className="font-mono text-sm font-bold tracking-widest text-foreground uppercase">{project.name}</p>
           <StatusBadge status={project.status} label={t.status[project.status]} />
         </div>
-        <p className="mt-3 font-mono text-sm text-muted-foreground">
+        <p className="mt-3 max-w-[65ch] font-mono text-sm text-muted-foreground">
           {t.relation[project.relation]} · {project.role[lang]}
         </p>
         <h1 id="caso-titulo" className="mt-4 max-w-3xl text-[clamp(2.25rem,5vw,4rem)] leading-[1.06] font-bold tracking-[-0.03em] text-balance text-foreground">
@@ -101,7 +102,7 @@ export function CaseStudyArticle({
         <ul className="mt-3 flex flex-wrap gap-x-6">
           {toc.map((item) => (
             <li key={item.id}>
-              <a href={`#${item.id}`} className="inline-flex min-h-11 items-center text-sm font-medium text-body underline decoration-border-strong underline-offset-4 hover:text-foreground">
+              <a href={`#${item.id}`} className="inline-flex min-h-11 min-w-11 items-center text-sm font-medium text-body underline decoration-border-strong underline-offset-4 hover:text-foreground">
                 {item.label}
               </a>
             </li>
@@ -112,8 +113,17 @@ export function CaseStudyArticle({
       <div className="mt-16 flex flex-col gap-20">
         <section id="resultado" aria-labelledby="resultado-titulo">
           <h2 id="resultado-titulo" className="text-2xl font-bold text-foreground md:text-3xl">{c.result}</h2>
-          <p className="mt-4 max-w-3xl text-lg leading-relaxed text-body">{project.result[lang]}</p>
+          <p className="mt-4 max-w-[65ch] text-lg leading-relaxed text-body">{project.result[lang]}</p>
         </section>
+
+        {/* La demo va justo tras el resultado: es la prueba más directa del caso. */}
+        {demo && (
+          <section id="demo" aria-labelledby="demo-titulo">
+            <h2 id="demo-titulo" className="text-2xl font-bold text-foreground md:text-3xl">{c.demo.title}</h2>
+            <p className="mt-2 max-w-[65ch] text-lg leading-relaxed text-body">{c.demo.intro}</p>
+            <div className="mt-8">{demo}</div>
+          </section>
+        )}
 
         <div className="grid gap-12 md:grid-cols-2">
           <section id="responsabilidad" aria-labelledby="responsabilidad-titulo">
@@ -142,7 +152,7 @@ export function CaseStudyArticle({
           </div>
           {stepPanels && <StepObserver sectionId="arquitectura" />}
           {project.architecture.note && (
-            <p className="mt-8 max-w-3xl text-sm leading-relaxed text-muted-foreground">{project.architecture.note[lang]}</p>
+            <p className="mt-8 max-w-[65ch] text-sm leading-relaxed text-muted-foreground">{project.architecture.note[lang]}</p>
           )}
         </section>
 
@@ -183,17 +193,9 @@ export function CaseStudyArticle({
           </div>
         </section>
 
-        {demo && (
-          <section id="demo" aria-labelledby="demo-titulo">
-            <h2 id="demo-titulo" className="text-2xl font-bold text-foreground md:text-3xl">{c.demo.title}</h2>
-            <p className="mt-2 max-w-3xl text-lg leading-relaxed text-body">{c.demo.intro}</p>
-            <div className="mt-8">{demo}</div>
-          </section>
-        )}
-
         <section id="resultados" aria-labelledby="resultados-titulo">
           <h2 id="resultados-titulo" className="text-2xl font-bold text-foreground md:text-3xl">{c.results}</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="mt-2 max-w-[65ch] text-sm text-muted-foreground">
             {fill(c.asOf, { date: formatDate(project.evidence.asOf, lang) })}. {project.evidence.source[lang]}
           </p>
           <dl className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

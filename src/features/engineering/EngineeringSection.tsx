@@ -1,28 +1,25 @@
 import Link from "next/link"
 import { DraggableCards } from "@/components/motion/DraggableCards"
-import { GooeyBlob } from "@/components/motion/GooeyBlob"
 import { SplitText } from "@/components/motion/SplitText"
 import { PROJECTS, projectPath } from "@/content/projects"
 import { fill, translations } from "@/lib/i18n"
 import type { Language } from "@/lib/language"
 
 /**
- * Enfoque de ingeniería: la decisión principal de cada caso, enlazada a su
- * explicación completa. Superficie de tinta translúcida: deja ver el fondo
- * global (`.ink-glass`).
+ * Enfoque de ingeniería: la segunda decisión de cada caso (la primera ya está
+ * en su tarjeta de «Trabajo seleccionado»), enlazada a su explicación
+ * completa. Superficie de tinta opaca, la misma del hero y del pie.
  *
  * Las decisiones son un mazo de tarjetas arrastrables (`DraggableCards`):
- * se lanzan con el dedo o el ratón, o se recorren con botones y flechas.
- * Debajo, una mancha líquida (`GooeyBlob`) respira y sigue al puntero en un
- * marco acotado: el eco del slime de la intro en la superficie de tinta. Con
- * movimiento reducido, rejilla estática y mancha quieta.
+ * se lanzan con el dedo o el ratón, o se recorren con botones y flechas. Con
+ * movimiento reducido, rejilla estática.
  */
 export function EngineeringSection({ lang }: { lang: Language }) {
   const t = translations[lang]
   const total = String(PROJECTS.length).padStart(2, "0")
 
   return (
-    <section id="ingenieria" aria-labelledby="ingenieria-titulo" className="theme-ink ink-glass py-24">
+    <section id="ingenieria" aria-labelledby="ingenieria-titulo" className="theme-ink py-24">
       <div className="mx-auto max-w-[1280px] px-6 lg:px-10">
         <h2 id="ingenieria-titulo" className="text-[clamp(1.75rem,3.5vw,2.75rem)] font-bold tracking-tight text-foreground">
           <SplitText text={t.engineering.title} />
@@ -30,10 +27,9 @@ export function EngineeringSection({ lang }: { lang: Language }) {
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-body">{t.engineering.subtitle}</p>
       </div>
       <div className="relative mx-auto mt-12 max-w-[1280px] px-6 lg:px-10">
-        <GooeyBlob />
         <DraggableCards labels={t.engineering.deck} names={PROJECTS.map((project) => project.name)}>
           {PROJECTS.map((project, index) => {
-            const decision = project.decisions[0]
+            const decision = project.decisions[1] ?? project.decisions[0]
             const d = project.relation === "own" ? t.caseStudy : t.caseStudy.system
             return (
               // Contenedor: con ancho de tarjeta de escritorio, necesidad, elección y coste en tres columnas.

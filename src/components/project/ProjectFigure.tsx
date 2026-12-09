@@ -30,7 +30,7 @@ export function ProjectFigure({
           className="h-auto w-full"
         />
       </div>
-      <figcaption className="text-sm text-muted-foreground">{media.caption[lang]}</figcaption>
+      <figcaption className="max-w-[65ch] text-sm text-muted-foreground">{media.caption[lang]}</figcaption>
     </figure>
   )
 }

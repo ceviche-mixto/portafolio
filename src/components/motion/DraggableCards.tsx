@@ -198,7 +198,7 @@ export function DraggableCards({ labels, names, children }: { labels: Labels; na
       </ul>
       {/* Superficie opaca: el texto se mide contra ella aunque la mancha pase por detrás. */}
       <div className="mx-auto mt-6 flex w-fit items-center gap-3 rounded-full border border-border bg-card p-1.5 motion-reduce:hidden">
-        <button type="button" onClick={prev} aria-label={labels.prev} className="tactile flex size-11 items-center justify-center rounded-full border border-border text-subtle transition-colors hover:border-strong hover:text-foreground">
+        <button type="button" onClick={prev} aria-label={labels.prev} className="tactile flex size-11 shrink-0 items-center justify-center rounded-full border border-border text-subtle transition-colors hover:border-strong hover:text-foreground">
           <ChevronLeft className="size-5" aria-hidden="true" />
         </button>
         <p className="min-w-28 text-center font-mono text-xs tracking-widest text-muted-foreground uppercase">
@@ -208,7 +208,7 @@ export function DraggableCards({ labels, names, children }: { labels: Labels; na
           </span>
           <span className="mt-1 block text-[0.6875rem] tracking-normal normal-case">{labels.hint}</span>
         </p>
-        <button type="button" onClick={next} aria-label={labels.next} className="tactile flex size-11 items-center justify-center rounded-full border border-border text-subtle transition-colors hover:border-strong hover:text-foreground">
+        <button type="button" onClick={next} aria-label={labels.next} className="tactile flex size-11 shrink-0 items-center justify-center rounded-full border border-border text-subtle transition-colors hover:border-strong hover:text-foreground">
           <ChevronRight className="size-5" aria-hidden="true" />
         </button>
       </div>

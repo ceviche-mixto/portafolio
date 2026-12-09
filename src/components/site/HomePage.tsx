@@ -1,4 +1,4 @@
-import { GlobalProceduralBackdrop } from "@/components/motion/GlobalProceduralBackdrop"
+import { GlobalBackdrop } from "@/components/motion/GlobalBackdrop"
 import { HeroSection } from "@/features/hero/HeroSection"
 import { ProjectsSection } from "@/features/projects/ProjectsSection"
 import { EngineeringSection } from "@/features/engineering/EngineeringSection"
@@ -11,13 +11,14 @@ import { homeStructuredData } from "@/lib/structured-data"
 
 /**
  * Portada, idéntica en estructura para cada idioma: quién soy, trabajo
- * seleccionado, enfoque de ingeniería, trayectoria y contacto. El fondo
- * procedural va fijo detrás de todas las secciones.
+ * seleccionado, enfoque de ingeniería, trayectoria y contacto. La retícula
+ * global va fija detrás de todas las secciones. El pie omite su bloque de
+ * contacto: aquí la sección «Contacto» lo acaba de mostrar.
  */
 export function HomePage({ lang }: { lang: Language }) {
   return (
     <>
-      <GlobalProceduralBackdrop />
+      <GlobalBackdrop />
       <main id="contenido" tabIndex={-1} className="relative overflow-x-clip">
         <HeroSection lang={lang} />
         <ProjectsSection lang={lang} />
@@ -25,7 +26,7 @@ export function HomePage({ lang }: { lang: Language }) {
         <TrajectorySection lang={lang} />
         <ContactSection lang={lang} />
       </main>
-      <SiteFooter lang={lang} />
+      <SiteFooter lang={lang} contact={false} />
       <JsonLd data={homeStructuredData(lang)} />
     </>
   )

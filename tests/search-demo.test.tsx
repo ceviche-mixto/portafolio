@@ -27,7 +27,7 @@ describe("GRADEO search demo", () => {
     expect(status.textContent).toBe("")
     act(() => vi.advanceTimersByTime(500))
     expect(status.textContent).toMatch(/^Resultados: \d\. Primero: Rosa Quispe, similitud 0,\d\d\.$/)
-    fireEvent.click(screen.getByRole("button", { name: "Con tilde" }))
+    fireEvent.click(screen.getByRole("button", { name: "Sin tilde" }))
     expect(screen.getAllByRole("listitem")[0].textContent).toContain("Lucía Morales")
     expect(screen.getAllByRole("listitem").length).toBeLessThanOrEqual(3)
   })

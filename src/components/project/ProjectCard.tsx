@@ -10,8 +10,10 @@ import { StatusBadge } from "./StatusBadge"
 
 /**
  * Tarjeta de un proyecto en el listado: pantalla real, problema y decisión en
- * una frase. Toda la tarjeta abre el caso con un solo toque; el `id` es el slug,
- * así «Volver a proyectos» regresa a esta misma tarjeta.
+ * una frase. La destacada es más ligera: resultado, cifras, demo y caso; su
+ * problema y su decisión se leen en el caso. Toda la tarjeta abre el caso con
+ * un solo toque; el `id` es el slug, así «Volver a proyectos» regresa a esta
+ * misma tarjeta.
  *
  * `.card-media` amplía la imagen al pasar un puntero fino y `.project-card`
  * responde al pulsar (globals.css). Con `reveal`, una segunda captura asoma
@@ -46,14 +48,14 @@ export function ProjectCard({
       )}
     >
       <div className={cn("overflow-clip border-b border-soft bg-surface-raised", featured && "lg:col-span-7 lg:border-r lg:border-b-0")}>
-        <div className="reveal-window relative overflow-clip">
+        <div className={cn("reveal-window relative overflow-clip", featured && "lg:h-full")}>
           <Image
             src={project.cover.src}
             width={project.cover.width}
             height={project.cover.height}
             alt={project.cover.alt[lang]}
             sizes={featured ? "(min-width: 1024px) 700px, 100vw" : "(min-width: 1024px) 600px, 100vw"}
-            className="card-media aspect-[16/10] h-auto w-full object-cover object-top"
+            className={cn("card-media aspect-[16/10] h-auto w-full object-cover object-top", featured && "lg:aspect-auto lg:h-full")}
           />
           {reveal && (
             // Decorativa: la línea de ejemplo de abajo cuenta lo mismo en texto.
@@ -83,8 +85,8 @@ export function ProjectCard({
           <figure>
             <dl className="grid grid-cols-3 gap-3 border-y border-soft py-4">
               {metrics.items.map((item) => (
-                // `dt` antes que `dd` en el DOM; la cifra se pinta arriba.
-                <div key={item.label} className="flex flex-col-reverse gap-1">
+                // `dt` antes que `dd` en el DOM; la cifra se pinta arriba y las tres quedan a la misma altura.
+                <div key={item.label} className="flex flex-col-reverse justify-end gap-1">
                   <dt className="text-xs leading-snug text-muted-foreground">{item.label}</dt>
                   <dd className="font-mono text-2xl font-bold text-foreground sm:text-3xl">
                     <Odometer value={item.value} locale={lang === "es" ? "es-PE" : "en-US"} />
@@ -95,18 +97,20 @@ export function ProjectCard({
             <figcaption className="mt-2 font-mono text-xs text-muted-foreground">{metrics.caption}</figcaption>
           </figure>
         )}
-        <dl className="flex flex-col gap-4 text-sm">
-          <div>
-            <dt className="font-mono text-xs tracking-widest text-muted-foreground uppercase">{t.work.problemLabel}</dt>
-            <dd className="mt-1 leading-relaxed text-body">{project.problem[lang]}</dd>
-          </div>
-          <div>
-            <dt className="font-mono text-xs tracking-widest text-muted-foreground uppercase">
-              {project.relation === "own" ? t.work.decisionLabel : t.work.systemLabel}
-            </dt>
-            <dd className="mt-1 leading-relaxed text-body">{project.decisions[0].title[lang]}</dd>
-          </div>
-        </dl>
+        {!featured && (
+          <dl className="flex flex-col gap-4 text-sm">
+            <div>
+              <dt className="font-mono text-xs tracking-widest text-muted-foreground uppercase">{t.work.problemLabel}</dt>
+              <dd className="mt-1 leading-relaxed text-body">{project.problem[lang]}</dd>
+            </div>
+            <div>
+              <dt className="font-mono text-xs tracking-widest text-muted-foreground uppercase">
+                {project.relation === "own" ? t.work.decisionLabel : t.work.systemLabel}
+              </dt>
+              <dd className="mt-1 leading-relaxed text-body">{project.decisions[0].title[lang]}</dd>
+            </div>
+          </dl>
+        )}
         {reveal && (
           <p className="relative z-10 flex flex-wrap items-center gap-x-3 font-mono text-xs text-body">
             <span>{t.work.demoQuery}</span>

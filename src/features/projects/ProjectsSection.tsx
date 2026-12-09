@@ -9,6 +9,8 @@ import type { Language } from "@/lib/language"
  * Trabajo seleccionado: GRADEO a ancho completo como caso principal y los
  * demás en una fila de dos columnas. En móvil, mismo orden en una columna.
  * GRADEO muestra sus cifras verificadas en producción, con la fecha de la consulta.
+ * Arriba, poco aire: el difuminado del hero ya separa, y sus pistas de
+ * circuito bajan hasta este titular.
  */
 export function ProjectsSection({ lang }: { lang: Language }) {
   const t = translations[lang]
@@ -27,7 +29,7 @@ export function ProjectsSection({ lang }: { lang: Language }) {
       : undefined
 
   return (
-    <section id="proyectos" aria-labelledby="proyectos-titulo" className="py-24">
+    <section id="proyectos" aria-labelledby="proyectos-titulo" className="pt-8 pb-24">
       <div className="mx-auto max-w-[1280px] px-6 lg:px-10">
         <h2 id="proyectos-titulo" className="text-[clamp(1.75rem,3.5vw,2.75rem)] font-bold tracking-tight text-foreground">
           <SplitText text={t.work.title} />

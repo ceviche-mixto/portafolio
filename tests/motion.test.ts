@@ -45,12 +45,11 @@ describe("motion budget", () => {
 })
 
 /**
- * Las cinco piezas interactivas (tinta, mazo, mancha, enjambre y recorrido
- * fijado): cada transición suya respeta el movimiento reducido y su versión
- * quieta es la base, no una excepción.
+ * Las piezas interactivas (tinta y mazo): cada transición suya respeta el
+ * movimiento reducido y su versión quieta es la base, no una excepción.
  */
 describe("interactive pieces", () => {
-  const PIECES = /^\.(ink|deck|goo|swarm|pin)/
+  const PIECES = /^\.(ink|deck)\b/
 
   it("guards every transition of the new pieces behind the no-preference block", () => {
     const unguarded = declarations()
@@ -72,23 +71,6 @@ describe("interactive pieces", () => {
     expect(stacked.every(({ stack }) => guarded(stack))).toBe(true)
     // El gesto horizontal es del mazo; el vertical, siempre de la página.
     expect(declarations().some(({ stack, declaration }) => stack.at(-1) === '.deck-card[data-pos="0"]' && declaration === "touch-action: pan-y")).toBe(true)
-  })
-
-  it("keeps the gooey blob inside a bounded, contained frame", () => {
-    const goo = declarations().filter(({ stack }) => stack.at(-1) === ".goo").map(({ declaration }) => declaration)
-    expect(goo).toEqual(expect.arrayContaining(["position: absolute", "contain: strict", "pointer-events: none"]))
-  })
-
-  it("pins the trajectory only on tall desktop viewports with motion and scroll timelines", () => {
-    const sticky = declarations().filter(({ declaration }) => declaration === "position: sticky")
-    const pin = sticky.filter(({ stack }) => stack.at(-1) === ".pin-frame")
-    expect(pin).toHaveLength(1)
-    expect(pin[0].stack).toEqual(
-      expect.arrayContaining([
-        "@supports (animation-timeline: view())",
-        "@media (min-width: 1024px) and (min-height: 700px) and (prefers-reduced-motion: no-preference)",
-      ])
-    )
   })
 })
 

@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
 const COPY = {
   es: {
     business: "Negocio activo: Bodega Ejemplo",
-    scoped: "Cada consulta se acota a este negocio.",
+    scoped: "Sólo se ve la información de este negocio.",
     read: "3 filas leídas del archivo",
     accepted: "válida",
     rejected: "rechazada: ya existe en el catálogo",
@@ -18,7 +18,7 @@ const COPY = {
   },
   en: {
     business: "Active business: Sample Store",
-    scoped: "Every query is scoped to this business.",
+    scoped: "Only this business’s information is visible.",
     read: "3 rows read from the file",
     accepted: "valid",
     rejected: "rejected: already in the catalog",

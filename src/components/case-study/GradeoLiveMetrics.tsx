@@ -40,7 +40,7 @@ export async function GradeoLiveMetrics({ lang }: { lang: Language }) {
           </div>
         ))}
       </dl>
-      <p className="mt-4 text-sm text-muted-foreground">
+      <p className="mt-4 max-w-[65ch] text-sm text-muted-foreground">
         {stats.live ? t.note : fill(t.snapshotNote, { date: formatDate(GRADEO_VERIFIED.asOf, lang) })}
       </p>
     </section>

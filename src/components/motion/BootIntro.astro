@@ -1,0 +1,52 @@
+---
+const rows = ['0111110011000','1100000011000','1100000011000','1101110011000','1100110011000','1100110011000','0111110011111']
+---
+<div id="boot" hidden aria-hidden="true">
+  <div class="emblem">
+    {rows.map((row, y) => [...row].map((value, x) =>
+      <span class:list={{lit:value==='1'}} style={`--delay:${(x * 37 + y * 53) % 370}ms`}>{value}</span>))}
+  </div>
+</div>
+<script is:inline>
+  (() => {
+    const boot = document.getElementById('boot')
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+    try {
+      if (reduce.matches || location.hash || sessionStorage.getItem('gl-boot')) return
+      sessionStorage.setItem('gl-boot','1')
+    } catch { return }
+    boot.hidden = false
+    function close() {
+      boot.hidden = true
+      document.removeEventListener('keydown', skip)
+      reduce.removeEventListener('change', close)
+      clearTimeout(timer)
+    }
+    function skip(e) {
+      if (e.key === 'Escape' || e.key === 'Tab') close()
+    }
+    const timer = setTimeout(close, 1350)
+    boot.addEventListener('click', close, {once:true})
+    document.addEventListener('keydown', skip)
+    reduce.addEventListener('change', close)
+  })()
+</script>
+<style>
+  #boot:not([hidden]) {
+    position: fixed; inset: 0; z-index: 100; display: grid; place-items: center;
+    background: #0b0d12; cursor: pointer;
+    animation: shutter 390ms 950ms cubic-bezier(.65,0,.24,1) forwards;
+  }
+  .emblem { position: relative; display: grid; grid-template-columns: repeat(13,1rem); gap: 2px; }
+  span { color: #324659; text-align: center; font: 12px/16px monospace; animation: boot-in 360ms var(--delay) both; }
+  .lit { color: #00343c; background: #00f0ff; }
+  .emblem::after {
+    content: ''; position: absolute; inset: 0 -20% auto; height: 2px;
+    background: #00f0ff; box-shadow: 0 0 16px #00f0ff;
+    animation: scan 850ms 80ms both;
+  }
+  @keyframes boot-in { from { opacity: 0; transform: translateY(22px) scale(.25); } }
+  @keyframes scan { from { top: -30%; opacity: 0; } 45% { opacity: 1; } to { top: 130%; opacity: 0; } }
+  @keyframes shutter { from { clip-path: inset(0); } to { clip-path: inset(50% 0); } }
+  @media (prefers-reduced-motion: reduce) { #boot:not([hidden]) {display:none} }
+</style>

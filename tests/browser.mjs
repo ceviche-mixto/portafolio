@@ -30,6 +30,7 @@ try {
       page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()) })
       page.on('response', r => { if (r.status() >= 400) errors.push(r.url() + ' ' + r.status()) })
       await page.addInitScript(() => {
+        sessionStorage.setItem('gl-boot','1')
         window.shifts = []
         new PerformanceObserver(list => {
           for (const e of list.getEntries()) {
@@ -66,18 +67,8 @@ try {
         const canvas = page.locator('canvas')
         const ratio = await canvas.evaluate(c => c.width / c.clientWidth)
         assert.ok(ratio > 0 && ratio <= (mobile ? 1.01 : 1.51))
-        const runner = page.locator('.runner')
         const motion = page.locator('[data-motion]')
-        const ground = await page.evaluate(() => {
-          const hero = document.querySelector('.hero').getBoundingClientRect()
-          const baseline = document.querySelector('.terrain').getBoundingClientRect().bottom
-          const sprites = [...document.querySelectorAll('.terrain svg, .runner img')]
-          return {
-            inset: hero.bottom - baseline,
-            complete: sprites.every(el => el.getBoundingClientRect().bottom <= baseline)
-          }
-        })
-        assert.deepEqual(ground, {inset: 14, complete: true})
+        assert.equal(await page.locator('.hero').evaluate(el => el.offsetHeight - innerHeight), 0)
         assert.equal(await page.locator('#proyectos [data-tilt]').count(), 5)
         if (mobile || !full) {
           assert.ok(await page.locator('#proyectos .lift, [data-tilt]').evaluateAll(nodes =>
@@ -87,15 +78,11 @@ try {
           const rect = el.getBoundingClientRect()
           return rect.width >= 44 && rect.height >= 44
         })))
-        if (full) {
-          const initial = await runner.evaluate(b => b.style.transform)
-          await page.waitForTimeout(160)
-          assert.notEqual(await runner.evaluate(b => b.style.transform), initial)
-        } else {
-          assert.ok(await motion.isHidden())
-          const initial = await runner.evaluate(b => b.style.transform)
-          await page.waitForTimeout(160)
-          assert.equal(await runner.evaluate(b => b.style.transform), initial)
+        assert.equal(await motion.isHidden(), !full)
+        for (const option of ['Matrix', 'Wireframe', 'Bayer']) {
+          const button = page.locator('[data-mode="' + option + '"]')
+          await button.click()
+          assert.equal(await button.getAttribute('aria-pressed'),'true')
         }
         await page.evaluate(async () => {
           await Promise.all([...document.images].map(img => { img.loading = 'eager'; return img.decode() }))
@@ -124,33 +111,11 @@ try {
         }))
         if (metrics.overflow || metrics.cls) failures.push({id, metrics})
         if (full) {
-          await page.waitForFunction(() => {
-            const terrain = document.querySelector('.terrain').getBoundingClientRect()
-            return terrain.bottom - document.querySelector('.runner').getBoundingClientRect().bottom > 50
-          })
-          const burst = await runner.evaluate(button => {
-            const hero = button.closest('.hero').getBoundingClientRect()
-            button.click()
-            const bits = [...button.querySelectorAll('span')]
-            for (const bit of bits) {
-              const [animation] = bit.getAnimations()
-              animation.currentTime = animation.effect.getTiming().duration * 0.95
-            }
-            return bits.length === 16 && bits.every(bit => {
-              const r = bit.getBoundingClientRect()
-              return r.top > hero.top && r.bottom < hero.bottom && r.left >= hero.left && r.right <= hero.right
-            })
-          })
-          assert.ok(burst, 'Partículas fuera del Hero')
           await motion.click()
           assert.equal(await motion.getAttribute('aria-pressed'), 'true')
-          const frozen = await runner.evaluate(b => b.style.transform)
-          await page.waitForTimeout(200)
-          assert.equal(await runner.evaluate(b => b.style.transform), frozen)
-          if (mobile) await runner.tap()
-          else await runner.press('Enter')
-          assert.ok(await runner.locator('span').count() > 0)
-          await runner.locator('span').first().waitFor({state: 'detached'})
+          const frozen = await canvas.evaluate(c=>c.toDataURL())
+          await page.waitForTimeout(160)
+          assert.equal(await canvas.evaluate((c,img)=>c.toDataURL()===img,frozen), true)
           await motion.click()
           if (width === 1440) {
             const target = page.locator('#astra [data-tilt]')
@@ -183,7 +148,7 @@ try {
           cls: window.shifts.reduce((sum, n) => sum + n, 0),
         }))
         if (end.overflow || end.cls || errors.length) failures.push({id, end, errors})
-        rows.push(`| [${id}](${id}.png) | ${full ? 'Activo' : 'Reducido'} | ${ground.inset} px | ${end.cls} | ${end.overflow} px | ${errors.length} | ${violations.length} |`)
+        rows.push(`| [${id}](${id}.png) | ${full ? 'Activo' : 'Reducido'} | 100dvh | ${end.cls} | ${end.overflow} px | ${errors.length} | ${violations.length} |`)
         console.log(id, {...end, errors: errors.length, axe: violations.length, contrast: violations.filter(v => v.rule === 'color-contrast').length})
       } catch (e) {
         failures.push({id, error: e.message, errors})
@@ -200,13 +165,13 @@ await writeFile('.qa/reporte.md', `# Portada bilingüe · Chrome headless
 
 ${new Date().toISOString()} · ${failures.length ? 'Revisar fallos' : 'Pruebas superadas'}
 
-| Captura | Movimiento | Suelo | CLS | Desborde | Errores | Axe |
+| Captura | Movimiento | Portada | CLS | Desborde | Errores | Axe |
 |---|---|---|---|---|---|---|
 ${rows.join('\n')}
 
 Frecuencia de requestAnimationFrame en el Hero durante cinco segundos a 1440 px: ${fps.toFixed(2)} fps.
 
-En 375 y 1440 px se prueba el salto, la explosión, la descarga del PDF exacto por idioma, el foco por teclado, la búsqueda y el portapapeles. En cada ancho se revisan los controles, el suelo, los pinchos, los PDF de Trayectoria y la confidencialidad de OneCtrl. Los móviles son emulados.
+En 375 y 1440 px se prueba la pausa, los modos visuales, la descarga del PDF exacto por idioma, el foco por teclado, la búsqueda y el portapapeles. En cada ancho se revisan los controles, la altura de portada, los PDF de Trayectoria y la confidencialidad de OneCtrl. Los móviles son emulados.
 ${failures.length ? JSON.stringify(failures, null, 2) : ''}
 `)
 if (failures.length) console.error(JSON.stringify(failures, null, 2))

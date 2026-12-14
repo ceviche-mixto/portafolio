@@ -1,108 +1,120 @@
-import { animate, fine, onMotionChange, paused } from './motion'
+import { animate, fine, paused, onMotionChange } from './motion'
 
-const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
-const symbols = '@%#*+=-:. '
-const ink = ['#152057', '#1e2d96', '#253bd6', '#2d53ff', '#307cff', '#129afc',
-  '#04c6fa', '#00f0ff', '#6bfaff', '#c3ffff']
-
-// Proyecta esferas a lo largo de un trébol. Solo se guarda la superficie más cercana por celda.
-function project(cols: number, rows: number) {
-  const size = Math.min(cols / 7.1, rows / 7.3)
-  const radius = size * 0.62
-  const cells = new Map<number, { x: number, y: number, depth: number, light: number, phase: number, tile: number }>()
-  for (let i = 0; i < 420; i++) {
-    const t = i * Math.PI / 210
-    const u = Math.sin(t) + 2 * Math.sin(2 * t)
-    const v = Math.cos(t) - 2 * Math.cos(2 * t)
-    const z = -Math.sin(3 * t)
-    const cx = cols / 2 + size * (0.93 * u + 0.36 * v - 0.34)
-    const cy = rows / 2 + size * (0.36 * u - 0.93 * v - 0.125 + 0.18 * z)
-    for (let y = Math.ceil(cy - radius); y <= cy + radius; y++) {
-      for (let x = Math.ceil(cx - radius); x <= cx + radius; x++) {
-        const nx = (x - cx) / radius
-        const ny = (y - cy) / radius
-        const r2 = nx * nx + ny * ny
-        if (r2 > 1 || x < 0 || x >= cols || y < 0 || y >= rows) continue
-        const nz = Math.sqrt(1 - r2)
-        const depth = z + nz * 0.62
-        const key = x + cols * y
-        const old = cells.get(key)
-        if (old && depth <= old.depth) continue
-        const light = 0.37 + depth * 0.13 - nx * 0.22 - ny * 0.41 + nz * 0.19
-          + Math.pow(1 - nz, 3) * 0.42
-        cells.set(key, { x, y, depth, light, phase: t * 6 + ny * 2, tile: -1 })
-      }
-    }
-  }
-  return Array.from(cells.values())
-}
+const bayer = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5]
+const colors = ['#233379','#253bd6','#325af9','#198afa','#00c9ff','#00f0ff','#a1fbff']
 
 export function ascii(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d')!
-  const atlas = document.createElement('canvas')
-  const tiles = atlas.getContext('2d')!
-  let cells: ReturnType<typeof project> = []
-  let step = 0
-  let batch = 0
-  let x = 0, y = 0, tx = 0, ty = 0
-
-  function paint(time: number, start: number, stride: number) {
-    for (let i = start; i < cells.length; i += stride) {
-      const cell = cells[i]
-      const { x, y, phase } = cell
-      const threshold = bayer[(x & 3) + 4 * (y & 3)] / 16
-      const noise = Math.sin(phase + time * 1.5) * 0.09 + Math.sin(0.23 * x + 0.17 * y - time) * 0.055
-      const light = cell.light + noise + (threshold - 0.5) * 0.24
-      const color = Math.min(9, Math.max(0, Math.floor(light * 9)))
-      const glyph = Math.min(8, Math.max(0, Math.floor(7.6 - light * 8 + threshold * 2)))
-      const tile = color * 10 + glyph
-      if (cell.tile === tile) continue
-      cell.tile = tile
-      ctx.clearRect(x * step, y * step, step, step)
-      ctx.drawImage(atlas, glyph * step, color * step, step, step, x * step, y * step, step, step)
-    }
-  }
-
-  function resize() {
-    const ratio = matchMedia('(pointer: coarse)').matches ? 1 : Math.min(devicePixelRatio, 1.5)
-    canvas.width = Math.round(canvas.clientWidth * ratio)
-    canvas.height = Math.round(canvas.clientHeight * ratio)
-    step = Math.max(4, Math.round(canvas.width / 100), Math.round(4 * ratio))
-    atlas.width = atlas.height = step * 10
-    tiles.font = 'bold ' + step + 'px monospace'
-    tiles.textAlign = 'center'
-    tiles.textBaseline = 'middle'
-    ink.forEach((color, row) => {
-      tiles.fillStyle = color
-      for (let i = 0; i < symbols.length; i++) {
-        tiles.fillText(symbols[i], (i + 0.5) * step, (row + 0.53) * step)
-      }
-    })
-    cells = project(Math.floor(canvas.width / step), Math.floor(canvas.height / step))
-    paint(0, 0, 1)
-  }
-
-  new ResizeObserver(resize).observe(canvas)
   const hero = canvas.closest('section')!
-  hero.addEventListener('pointermove', e => {
-    if (!fine.matches || paused()) return
-    const rect = hero.getBoundingClientRect()
-    tx = ((e.clientX - rect.left) / rect.width - 0.5) * 38
-    ty = ((e.clientY - rect.top) / rect.height - 0.5) * 32
+  const modes = hero.querySelectorAll<HTMLButtonElement>('[data-mode]')
+  const atlas = document.createElement('canvas')
+  atlas.width = 120
+  atlas.height = 16 * colors.length
+  const glyphs = atlas.getContext('2d')!
+  glyphs.font = 'bold 14px monospace'
+  colors.forEach((color, i) => {
+    glyphs.fillStyle = color
+    ;[...'01@%#*+=-:'].forEach((c,j) => glyphs.fillText(c, j * 12, i * 16 + 13))
   })
-  hero.addEventListener('pointerleave', () => { tx = ty = 0 })
-  onMotionChange(() => {
-    if (paused()) {
-      tx = ty = x = y = 0
-      canvas.style.transform = ''
-      paint(0, 0, 1)
+
+  let mode = 'Bayer', w = 0, h = 0, t = 0
+  let dx = 0, dy = 0, x = 0, y = 0, last = 0, emitted = 0
+  const rings: {x:number, y:number, start:number, power:number}[] = []
+  function draw(time: number) {
+    t = time
+    ctx.clearRect(0,0,w,h)
+    const cols = Math.min(164, Math.ceil(w / 8))
+    const lines = w < 600 ? 16 : 23
+    const phase = time * 0.46
+    const matrix = mode === 'Matrix'
+    const wire = mode === 'Wireframe'
+    // Cada fila se proyecta a distinta profundidad. La zona central queda libre para el nombre.
+    for (let row=0; row<lines; row++) {
+      const depth = row / lines
+      const z = depth * depth
+      const a = phase + depth * 2.6 + x * .55
+      ctx.beginPath()
+      ctx.strokeStyle = colors[row % 4 + 1]
+      ctx.globalAlpha = wire ? .58 : .88
+      for (let col=0; col<=cols; col++) {
+        const u = col / cols
+        const edge = Math.pow(Math.abs(u * 2 - 1), 1.6)
+        const v = Math.sin(7*u + a) * .105 + Math.cos(11*u - phase + depth*3) * .045
+        const px = u*w
+        const py = h*(.727 + z*.145 - edge*.24 + (v + y*.05)*(.36+edge))
+        const light = Math.min(6, Math.max(0, Math.floor(2.6 + Math.sin(12*u-a+depth*4)*2 + edge*1.6)))
+        if (wire) {
+          ctx.lineTo(px,py)
+          if (col%6===0) ctx.fillRect(px-1,py-1,2,2)
+        } else if (matrix) {
+          if ((row+col)%2) continue
+          const index = (row * 3 + col + Math.floor(time*3 + u*5)) % 2
+          ctx.drawImage(atlas,index*12,light*16,12,16,px,py,9,12)
+        } else {
+          const size = 1 + z * 2.2 + bayer[(row%4)*4 + col%4] / 9
+          ctx.fillStyle = colors[light]
+          ctx.fillRect(px,py,size,size)
+        }
+      }
+      if (wire) ctx.stroke()
     }
+    for (let i=0;i<cols*2;i++) {
+      const px = ((i * 137.52) % w) + x*12
+      const py = ((i*i*11.27 + i*91.77) % h) + Math.sin(i + phase)*8 + y*10
+      ctx.globalAlpha = .26 + .16 * Math.sin(i + time)
+      ctx.drawImage(atlas,(i%8+2)*12,(i%6)*16,12,16,px,py,9,12)
+    }
+    for (const ring of rings) {
+      const age = (time-ring.start)/1.05
+      if (age < 0 || age >= 1) continue
+      ctx.globalAlpha = (1-age)*.72
+      ctx.strokeStyle = '#00f0ff'
+      ctx.beginPath()
+      ctx.arc(ring.x,ring.y,age*ring.power,0,Math.PI*2)
+      ctx.stroke()
+    }
+    ctx.globalAlpha = 1
+  }
+
+  new ResizeObserver(() => {
+    const ratio = matchMedia('(pointer:coarse)').matches ? 1 : Math.min(devicePixelRatio,1.5)
+    w = canvas.clientWidth
+    h = canvas.clientHeight
+    canvas.width = Math.round(w*ratio)
+    canvas.height = Math.round(h*ratio)
+    ctx.setTransform(ratio,0,0,ratio,0,0)
+    draw(t)
+  }).observe(canvas)
+  for (const button of modes) button.addEventListener('click', () => {
+    mode = button.dataset.mode!
+    for (const option of modes) option.setAttribute('aria-pressed', String(option===button))
+    draw(t)
   })
-  animate(canvas, time => {
-    x += (tx - x) * 0.08
-    y += (ty - y) * 0.08
-    canvas.style.transform = `translate3d(${x}px,${y + Math.sin(time) * 6}px,0) rotate(${x * 0.25 + Math.sin(time * 0.5) * 3}deg)`
-    // Actualización escalonada de la trama para no redibujar miles de caracteres por cuadro.
-    paint(time, batch++ % 12, 12)
+
+  function ripple(e: PointerEvent) {
+    if (paused() || !w || (e.type==='pointermove' && !fine.matches)) return
+    const px=e.clientX, py=e.clientY-hero.getBoundingClientRect().top
+    const speed = Math.hypot(px-(dx+.5)*w,py-(dy+.5)*h) / Math.max(1,e.timeStamp-last)
+    last=e.timeStamp
+    dx=px/w-.5
+    dy=py/h-.5
+    if (e.type==='pointerdown' || (speed>.25 && t-emitted>.14)) {
+      emitted=t
+      if (rings.length===4) rings.shift()
+      rings.push({x:px,y:py,start:t,power:e.type==='pointerdown'?240:Math.min(210,60+speed*70)})
+    }
+  }
+  hero.addEventListener('pointermove',ripple,{passive:true})
+  hero.addEventListener('pointerdown',ripple,{passive:true})
+  hero.addEventListener('pointerleave',()=>{dx=dy=0})
+  onMotionChange(()=>{
+    rings.length=0
+    dx=dy=x=y=0
+    draw(t)
+  })
+  animate(canvas,time=>{
+    x+=(dx-x)*.09
+    y+=(dy-y)*.09
+    draw(time)
   })
 }

@@ -1,62 +1,39 @@
 ---
-import type { Language } from '../../lib/site'
+import {profile, type Language} from '../../lib/site'
 interface Props { lang: Language }
-const { lang } = Astro.props
+const es = Astro.props.lang === 'es'
 ---
-<div class="field">
-  <svg viewBox="0 0 560 500" fill="none" aria-hidden="true" class="scope">
-    <g stroke="#37415b">
-      <circle cx="280" cy="250" r="211" stroke-dasharray="1 6" stroke-width="2"/>
-      <circle cx="280" cy="250" r="166" opacity=".5"/>
-      <path d="M10 250h540M280 10v480" stroke-dasharray="3 7" />
-      <ellipse cx="280" cy="250" rx="278" ry="114" transform="rotate(-32 280 250)"/>
-    </g>
-    <g stroke="#7e8eab" stroke-width="1.5">
-      <path d="M16 55V40h15m498 0h15v15M16 445v15h15m498 0h15v-15"/>
-      <path d="M42 250h14m-7-7v14m455-7h14m-7-7v14M280 32v14m-7-7h14"/>
-    </g>
-    <path fill="#eca888" d="M84 291h7v7h-7zM429 75h7v7h-7zM470 391h5v5h-5z"/>
-    <path fill="#00f0ff" d="M110 96h4v4h-4zM403 419h6v6h-6zM508 164h4v4h-4z"/>
-  </svg>
-  <canvas class="knot" aria-hidden="true"></canvas>
-  <button type="button" data-motion aria-pressed="false"
-    aria-label={lang === 'es' ? 'Pausar animaciones' : 'Pause animations'}>
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-      <path class="pause" d="M4 3h3v10H4zm5 0h3v10H9z"/>
-      <path class="play" d="M4 2v12l10-6z"/>
+<canvas aria-hidden="true" class="field"></canvas>
+<div class="hud wrap">
+  <div role="group" aria-label={es ? 'Modo visual' : 'Visual mode'} class="modes">
+    {['Matrix','Bayer','Wireframe'].map(mode => (
+      <button type="button" data-mode={mode} aria-pressed={mode === 'Bayer'}>{mode}</button>
+    ))}
+  </div>
+  <a href="#proyectos" class="explore" aria-label={es ? 'Explorar proyectos' : 'Explore projects'}>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+      <path d="m5 6 7 7 7-7m-14 7 7 7 7-7"/>
     </svg>
-  </button>
+  </a>
+  <div class="social"><a href={profile.github}>GitHub</a><a href={profile.linkedin}>LinkedIn</a></div>
 </div>
 <script>
   import { ascii } from '../../scripts/ascii'
-  ascii(document.querySelector<HTMLCanvasElement>('.knot')!)
+  ascii(document.querySelector<HTMLCanvasElement>('.field')!)
 </script>
 <style>
-  .field {
-    position: relative;
-    aspect-ratio: 560/500;
-    width: min(100%, 620px);
-    justify-self: end;
-    background: radial-gradient(ellipse closest-side, #13205277, transparent);
+  .field { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+  .hud { position:relative; display:flex; align-items:center; justify-content:space-between; padding-block:14px; }
+  .hud::before { content:""; position:absolute; inset:-12px -8% 0; background:linear-gradient(transparent,#0b0d12e6 52%); pointer-events:none; }
+  .modes,.social { position:relative; display:flex; gap:16px; align-items:center; font: .85rem Plex,monospace; color: var(--color-muted); }
+  a,button { display:grid; place-content:center; }
+  [aria-pressed=true],a:hover,button:hover { color:var(--color-hud); }
+  [aria-pressed=true] { text-decoration:underline; text-underline-offset:6px; }
+  .explore { position:absolute; left:50%; transform:translateX(-50%); border:1px solid #627083; border-radius:50%; color:var(--color-hud); }
+  @media(max-width:740px) {
+    .social { display:none; }
+    .modes { gap:12px; font-size:.78rem; }
+    .explore { position:static; transform:none; }
   }
-  .scope, .knot { position: absolute; inset: 0; width: 100%; height: 100%; }
-  button {
-    position: absolute;
-    right: 6%;
-    bottom: 10%;
-    width: 44px;
-    height: 44px;
-    color: #b8c5db;
-    display: grid;
-    place-content: center;
-    cursor: pointer;
-  }
-  button:hover { color: var(--color-hud); }
-  button[hidden], .play, [aria-pressed="true"] .pause { display: none; }
-  [aria-pressed="true"] .play { display: block; }
-  @media (prefers-reduced-motion: reduce) { button { display: none; } }
-  @media (max-width: 740px) {
-    .field { width: min(100%, 340px); justify-self: center; }
-    button { right: 5%; bottom: 6%; }
-  }
+  @media(max-height:550px) { .hud { padding-block:2px; } }
 </style>

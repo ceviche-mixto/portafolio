@@ -6,7 +6,7 @@ interface Props { lang: Language }
 const {lang}=Astro.props
 const es = lang === 'es'
 ---
-<section class="scene" aria-labelledby="career" inert>
+<section class="scene" id="trayectoria" aria-labelledby="career">
   <div class="wrap close">
     <div class="career">
       <h2 id="career" tabindex="-1">{es ? 'Trayectoria' : 'Experience'}</h2>
@@ -26,7 +26,7 @@ const es = lang === 'es'
             : 'User support, network maintenance and business reporting.'}</p>
         </div>
       </div>
-      <a class="button primary" href={profile.viewer[lang]}>{es?'Ver CV':'View CV'}<Icon name="arrow" /></a>
+      <a class="button primary" href={profile.viewer[lang]}>{es?'Ver CV':'View CV'}<Icon name="right" /></a>
     </div>
     <Footer lang={lang}/>
   </div>

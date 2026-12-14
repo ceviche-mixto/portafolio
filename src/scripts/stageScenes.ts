@@ -1,133 +1,106 @@
 import { paused, onMotionChange } from './motion'
 
-const scenes = [...document.querySelectorAll<HTMLElement>('.scene')]
 const projects = [...document.querySelectorAll<HTMLElement>('[data-project]')]
 const tabs = [...document.querySelectorAll<HTMLAnchorElement>('.index a')]
 const steps = [...document.querySelectorAll<HTMLAnchorElement>('.deck a')]
 const arrows = document.querySelectorAll<HTMLButtonElement>('[data-step]')
 const now = document.querySelector<HTMLElement>('.now')!
-const intro = document.querySelector<HTMLElement>('.interlude')!
-let scene = 0, project = 0, timer = 0
+const rule = document.querySelector<HTMLElement>('.rule i')!
+const language = document.querySelectorAll<HTMLAnchorElement>('.language a')
+const header = document.querySelector('header')!
+const index = document.querySelector<HTMLElement>('.index')!
+const picker = index.querySelector('select')!
 const end = projects.length + 1
+let stops: number[] = []
+let current = -1
+export let journey = 0
 
-function finishIntro() {
-  clearTimeout(timer)
-  intro.hidden = true
-}
-onMotionChange(finishIntro)
-
-function select(links: HTMLAnchorElement[], current: number) {
+function select(links: HTMLAnchorElement[], position: number) {
   links.forEach((link,i) => {
-    if (i === current) link.setAttribute('aria-current','step')
+    if (i === position) link.setAttribute('aria-current','step')
     else link.removeAttribute('aria-current')
   })
 }
 
-function show(position: number, focus = false, initial = false, contact = false) {
-  const index = position === 0 ? 0 : position === end ? 2 : 1
-  const item = index === 1 ? position-1 : project
-  const direction = index === scene ? Math.sign(item-project) : Math.sign(index-scene)
-  const changeScene = scene !== index
-  const kinetic = !initial && !paused() && scene === 0 && index === 1
-  const target = changeScene ? scenes[index] : projects[item]
-  finishIntro()
-  scenes[scene].getAnimations().forEach(a=>a.finish())
-  if (!initial && direction && !paused()) {
-    if (kinetic) {
-      intro.hidden = false
-      timer = window.setTimeout(finishIntro, 1270)
-    }
-    target.getAnimations().forEach(animation=>animation.cancel())
-    target.animate([
-      { opacity:0, transform:changeScene
-        ? 'translate3d(0,'+direction*12+'%,-360px) rotateX('+direction*10+'deg)'
-        : 'translate3d('+direction*32+'%,0,-220px) rotateY('+direction*18+'deg)' },
-      { opacity:1, transform:'none' }
-    ], {duration:550, delay:kinetic?1110:0, fill:'backwards', easing:'cubic-bezier(.16,1,.3,1)'})
-  }
-  scene = index
-  project = item
-  scenes.forEach((node,i)=>node.inert = i!==scene)
-  projects.forEach((node,i)=>node.inert = i!==project)
-  select(steps,scene)
-  select(tabs,project)
-  now.textContent = scene===1 ? '0'+(project+1)+' / 0'+projects.length : steps[scene].dataset.name!
-  arrows[0].disabled = position === 0
-  arrows[1].disabled = position === end
-  const hash = contact ? '#contacto' : scene===1 ? tabs[project].hash : steps[scene].hash
-  if (!initial) history.replaceState(null,'',location.pathname+location.search+hash)
-  document.querySelectorAll<HTMLAnchorElement>('.language a').forEach(link=>link.hash=hash)
-  if (focus) {
-    const active = scene===1 ? projects[project] : scenes[scene]
-    active.querySelector<HTMLElement>(contact?'footer h2':'h1,h2')!.focus({preventScroll:true})
-  }
-}
+function update() {
+  const y = Math.max(0,scrollY)
+  let i = 0
+  while (i < end && y >= stops[i+1]) i++
+  journey = i === end ? end : i + (y-stops[i]) / (stops[i+1]-stops[i])
+  document.documentElement.classList.toggle('scrolled',y>16)
+  rule.style.transform = 'scaleX('+Math.min(1,y/stops[end])+')'
 
-function navigate(hash: string, initial = false) {
-  const i = tabs.findIndex(tab=>tab.hash===hash)
-  const contact = hash==='#contacto'
-  const pos = i>=0 ? i+1 : hash==='#proyectos' ? 1 : contact || hash==='#trayectoria' ? end : 0
-  show(pos,!initial,initial,contact)
-}
-
-function advance(delta: number, horizontal = false, focus = false) {
-  if (!intro.hidden) {
-    finishIntro()
-    scenes[scene].getAnimations().forEach(a=>a.finish())
-    return
-  }
-  const current = scene===0 ? 0 : scene===2 ? end : project+1
-  const next = current+delta
-  if (horizontal && scene===1 && (next===0 || next===end)) show(next===0 ? end-1 : 1,focus)
-  else if (next>=0 && next<=end) show(next,focus)
-}
-
-navigate(location.hash,true)
-window.addEventListener('hashchange',()=>navigate(location.hash))
-document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach(link=>{
-  if(link.hash==='#main') return
-  link.addEventListener('click',e=>{
-    if(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
-    e.preventDefault()
-    navigate(link.hash)
+  projects.forEach((project,n) => {
+    const d = Math.min(1,Math.abs(journey-n-1))
+    project.style.setProperty('--distance',String(paused() ? 0 : d*d))
   })
+  const position = Math.round(journey)
+  if (position === current) return
+  current = position
+  const scene = current === 0 ? 0 : current === end ? 2 : 1
+  select(steps,scene)
+  select(tabs,current-1)
+  picker.selectedIndex = Math.max(0,Math.min(current-1,tabs.length-1))
+  now.textContent = scene === 1 ? '0'+current+' / 0'+projects.length : steps[scene].dataset.name!
+  arrows[0].disabled = current === 0
+  arrows[1].disabled = current === end
+  const hash = scene === 1 ? tabs[current-1].hash : steps[scene].hash
+  language.forEach(link=>link.hash=scene===2 && location.hash==='#contacto' ? '#contacto' : hash)
+}
+
+function measure() {
+  const offset = header.offsetHeight+index.offsetHeight
+  stops = [0,...projects.map(node=>node.offsetTop-offset),
+    document.querySelector<HTMLElement>('#trayectoria')!.offsetTop-header.offsetHeight]
+  update()
+}
+
+new ResizeObserver(measure).observe(document.body)
+measure()
+window.addEventListener('scroll', update, {passive:true})
+window.addEventListener('hashchange',()=>{
+  if (current === end) {
+    language.forEach(link=>link.hash=location.hash==='#contacto' ? '#contacto' : '#trayectoria')
+  }
 })
-arrows.forEach(button=>button.addEventListener('click',()=>advance(Number(button.dataset.step),false,true)))
+onMotionChange(update)
+
+function advance(delta: number, horizontal = false) {
+  let next = current + delta
+  if (horizontal && current > 0 && current < end) {
+    if (next === 0) next = end-1
+    if (next === end) next = 1
+  }
+  if (next < 0 || next > end) return
+  const link = next === 0 ? steps[0] : next === end ? steps[2] : tabs[next-1]
+  link.click()
+  const target = next === 0 ? document.querySelector('.hero') : document.querySelector(link.hash)
+  target?.querySelector<HTMLElement>('h2')?.focus({preventScroll:true})
+}
+
+arrows.forEach(button => button.addEventListener('click',()=>advance(Number(button.dataset.step))))
+picker.addEventListener('change',()=>tabs[picker.selectedIndex].click())
 window.addEventListener('keydown',e=>{
-  if(e.target instanceof HTMLVideoElement || e.altKey || e.ctrlKey || e.metaKey || e.repeat || e.defaultPrevented) return
+  if(e.target === picker || e.target instanceof HTMLVideoElement || document.querySelector('dialog[open]') ||
+    e.altKey || e.ctrlKey || e.metaKey || e.repeat || e.defaultPrevented) return
   const keys: Record<string,number> = {ArrowLeft:-1, ArrowUp:-1, ArrowRight:1, ArrowDown:1}
   if (keys[e.key]) {
     e.preventDefault()
-    advance(keys[e.key],e.key==='ArrowLeft'||e.key==='ArrowRight',true)
+    advance(keys[e.key],e.key==='ArrowLeft'||e.key==='ArrowRight')
   }
 })
 
-// Consume la inercia del trackpad hasta que termine el gesto.
-let last = 0, sum = 0, consumed = false
-window.addEventListener('wheel',e=>{
-  if (e.ctrlKey || e.metaKey) return
-  e.preventDefault()
-  const horizontal = Math.abs(e.deltaX)>Math.abs(e.deltaY)
-  const delta = (horizontal ? e.deltaX : e.deltaY)*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1)
-  if (e.timeStamp-last>155 || delta*sum<0) {sum=0; consumed=false}
-  last = e.timeStamp
-  if (consumed || !intro.hidden) return
-  sum += delta
-  if (Math.abs(sum)>=30) {
-    consumed = true
-    advance(Math.sign(sum),horizontal)
-  }
-},{passive:false})
-
+// La rueda y el desplazamiento vertical conservan la inercia nativa.
 let start: Touch | undefined
-window.addEventListener('touchstart',e=>{start=e.touches.length===1 ? e.touches[0] : undefined},{passive:true})
+window.addEventListener('touchstart',e=>{
+  start=e.touches.length===1 && !document.querySelector('dialog[open]') && !(e.target instanceof HTMLVideoElement)
+    ? e.touches[0] : undefined
+},{passive:true})
 window.addEventListener('touchcancel',()=>{start=undefined})
 window.addEventListener('touchend',e=>{
   if (!start) return
   const dx=start.clientX-e.changedTouches[0].clientX
   const dy=start.clientY-e.changedTouches[0].clientY
   start=undefined
-  const horizontal=Math.abs(dx)>Math.abs(dy)
-  const distance=horizontal ? dx : dy
-  if (Math.abs(distance)>44) advance(Math.sign(distance),horizontal)
+  if (Math.abs(dx)>60 && Math.abs(dx)>2*Math.abs(dy)) advance(Math.sign(dx),true)
 },{passive:true})

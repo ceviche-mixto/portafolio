@@ -1,0 +1,347 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-14T07:54:03.805Z",
+  "title": "Design System: Giancarlo Larios",
+  "extensions": {
+    "colorMeta": {
+      "hud": {
+        "role": "primary",
+        "displayName": "Melocotón",
+        "canonical": "#ffba94",
+        "tonalRamp": [
+          "oklch(15% 0.0266 49.9)",
+          "oklch(26% 0.0532 49.9)",
+          "oklch(38% 0.0760 49.9)",
+          "oklch(49% 0.0912 49.9)",
+          "oklch(61% 0.0950 49.9)",
+          "oklch(72% 0.0874 49.9)",
+          "oklch(84% 0.0627 49.9)",
+          "oklch(95% 0.0228 49.9)"
+        ]
+      },
+      "amber": {
+        "role": "secondary",
+        "displayName": "Ámbar claro",
+        "canonical": "#ffd0ad",
+        "tonalRamp": [
+          "oklch(15% 0.0197 58.4)",
+          "oklch(26% 0.0395 58.4)",
+          "oklch(38% 0.0564 58.4)",
+          "oklch(49% 0.0677 58.4)",
+          "oklch(61% 0.0705 58.4)",
+          "oklch(72% 0.0649 58.4)",
+          "oklch(84% 0.0465 58.4)",
+          "oklch(95% 0.0169 58.4)"
+        ]
+      },
+      "obsidian": {
+        "role": "neutral",
+        "displayName": "Obsidiana",
+        "canonical": "#090918",
+        "tonalRamp": [
+          "oklch(15% 0.0089 281.8)",
+          "oklch(26% 0.0179 281.8)",
+          "oklch(38% 0.0255 281.8)",
+          "oklch(49% 0.0307 281.8)",
+          "oklch(61% 0.0319 281.8)",
+          "oklch(72% 0.0294 281.8)",
+          "oklch(84% 0.0211 281.8)",
+          "oklch(95% 0.0077 281.8)"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Índigo de panel",
+        "canonical": "#1c1932",
+        "tonalRamp": [
+          "oklch(15% 0.0133 287.6)",
+          "oklch(26% 0.0266 287.6)",
+          "oklch(38% 0.0380 287.6)",
+          "oklch(49% 0.0456 287.6)",
+          "oklch(61% 0.0475 287.6)",
+          "oklch(72% 0.0437 287.6)",
+          "oklch(84% 0.0313 287.6)",
+          "oklch(95% 0.0114 287.6)"
+        ]
+      },
+      "ivory": {
+        "role": "neutral",
+        "displayName": "Marfil",
+        "canonical": "#fff8f4",
+        "tonalRamp": [
+          "oklch(15% 0.0026 52.1)",
+          "oklch(26% 0.0052 52.1)",
+          "oklch(38% 0.0074 52.1)",
+          "oklch(49% 0.0088 52.1)",
+          "oklch(61% 0.0092 52.1)",
+          "oklch(72% 0.0085 52.1)",
+          "oklch(84% 0.0061 52.1)",
+          "oklch(95% 0.0022 52.1)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Lavanda",
+        "canonical": "#c8c6de",
+        "tonalRamp": [
+          "oklch(15% 0.0093 289.5)",
+          "oklch(26% 0.0186 289.5)",
+          "oklch(38% 0.0266 289.5)",
+          "oklch(49% 0.0319 289.5)",
+          "oklch(61% 0.0333 289.5)",
+          "oklch(72% 0.0306 289.5)",
+          "oklch(84% 0.0220 289.5)",
+          "oklch(95% 0.0080 289.5)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Violeta translúcido",
+        "canonical": "#aca3da42",
+        "tonalRamp": [
+          "oklch(15% 0.0221 291.9)",
+          "oklch(26% 0.0442 291.9)",
+          "oklch(38% 0.0632 291.9)",
+          "oklch(49% 0.0758 291.9)",
+          "oklch(61% 0.0790 291.9)",
+          "oklch(72% 0.0727 291.9)",
+          "oklch(84% 0.0521 291.9)",
+          "oklch(95% 0.0190 291.9)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Nombre",
+        "purpose": "Nombre de pila en la portada."
+      },
+      "signature": {
+        "displayName": "Apellido",
+        "purpose": "Apellido en cursiva junto al punto melocotón."
+      },
+      "headline": {
+        "displayName": "Proyecto",
+        "purpose": "Título de cada proyecto en el recorrido."
+      },
+      "title": {
+        "displayName": "Sección",
+        "purpose": "Trayectoria y contacto."
+      },
+      "body": {
+        "displayName": "Resumen",
+        "purpose": "Descripción breve de un proyecto."
+      },
+      "story": {
+        "displayName": "Lectura",
+        "purpose": "Párrafos del estudio de caso."
+      },
+      "label": {
+        "displayName": "Índice",
+        "purpose": "Numeración de proyectos y contador de capturas."
+      }
+    },
+    "shadows": [
+      {
+        "name": "video",
+        "value": "0 20px 60px -20px #030313aa",
+        "purpose": "Vídeo del proyecto en el recorrido."
+      },
+      {
+        "name": "hover-preview",
+        "value": "0 18px 32px #0006",
+        "purpose": "Vista previa junto al puntero."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(.2,.8,.2,1)",
+        "purpose": "Curva de entrada de la firma, la interfaz y las páginas."
+      },
+      {
+        "name": "unfold",
+        "value": "1.05s cubic-bezier(.2,.8,.2,1) .7s backwards",
+        "purpose": "Entrada inicial desde 24 px por debajo, con el rol, ubicación y acciones escalonados."
+      },
+      {
+        "name": "button",
+        "value": "translate .17s ease, border-color .17s, background-color .17s",
+        "purpose": "Respuesta de los botones al puntero."
+      },
+      {
+        "name": "arrival",
+        "value": ".45s cubic-bezier(.2,.8,.2,1) both",
+        "purpose": "Entrada al cambiar de página."
+      },
+      {
+        "name": "leave",
+        "value": ".25s ease-in both",
+        "purpose": "Salida al cambiar de página."
+      },
+      {
+        "name": "lightbox",
+        "value": ".32s cubic-bezier(.2,.8,.2,1)",
+        "purpose": "Aparición de la captura ampliada."
+      },
+      {
+        "name": "sky",
+        "value": "background-color .55s",
+        "purpose": "Atenuación del cielo al dejar la portada."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "index-select",
+        "value": "1120px"
+      },
+      {
+        "name": "wrap",
+        "value": "1050px"
+      },
+      {
+        "name": "job",
+        "value": "1000px"
+      },
+      {
+        "name": "resume",
+        "value": "860px"
+      },
+      {
+        "name": "case-study",
+        "value": "830px"
+      },
+      {
+        "name": "hero-projects",
+        "value": "800px"
+      },
+      {
+        "name": "career-search",
+        "value": "740px"
+      },
+      {
+        "name": "choices",
+        "value": "480px"
+      },
+      {
+        "name": "max-height-compact",
+        "value": "600px"
+      },
+      {
+        "name": "max-height-landscape",
+        "value": "550px"
+      }
+    ],
+    "focus": {
+      "outline": "3px solid var(--color-hud)",
+      "outlineOffset": "4px"
+    }
+  },
+  "components": [
+    {
+      "name": "Monograma GL",
+      "kind": "custom",
+      "refersTo": "brand",
+      "description": "Identidad y enlace a la portada.",
+      "html": "<a class=\"ds-brand\" href=\"#top\"><svg width=\"34\" height=\"32\" viewBox=\"0 0 40 32\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M0 6h5V2h16v6H7v16h9v-5h-5v-6h11v17H5v-4H0zM26 2h6v22h8v6H26z\"/></svg>ceviche-mixto</a>",
+      "css": ".ds-brand{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:44px;min-height:44px;padding:0;border:0;background:transparent;color:var(--color-ivory,#fff8f4);text-decoration:none;cursor:pointer;touch-action:manipulation;font:400 1rem/1.5 Manrope,sans-serif;gap:12px;font-size:18px;font-weight:750;letter-spacing:-.04em}.ds-brand svg,.ds-brand:is(:hover,:active){color:var(--color-hud,#ffba94)}.ds-brand:focus-visible{outline:3px solid var(--color-hud,#ffba94);outline-offset:4px}@media(max-width:800px){.ds-brand{font-size:16px;gap:8px}.ds-brand svg{width:30px}}"
+    },
+    {
+      "name": "Acción principal",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Acceso a proyectos desde la portada.",
+      "html": "<a class=\"ds-button\" href=\"#proyectos\">Explorar proyectos <svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3v17m-7-7 7 7 7-7\"/></svg></a>",
+      "css": ".ds-button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:44px;min-height:44px;padding:0;border:0;background:transparent;color:var(--color-ivory,#fff8f4);text-decoration:none;cursor:pointer;touch-action:manipulation;font:400 1rem/1.5 Manrope,sans-serif;min-height:54px;padding:0 clamp(18px,1.75vw,28px);gap:clamp(10px,1.55vw,24px);border-radius:40px;border:1px solid transparent;font-weight:650;background:var(--color-hud,#ffba94);color:var(--color-obsidian,#090918)}.ds-button:is(:hover,:active){border-color:var(--color-hud,#ffba94);background:var(--color-amber,#ffd0ad)}.ds-button:focus-visible{outline:3px solid var(--color-hud,#ffba94);outline-offset:4px}@media(prefers-reduced-motion:no-preference){.ds-button{transition:border-color .17s,background-color .17s}}@media(max-width:1050px){.ds-button{font-size:.93rem;padding-inline:16px}}@media(max-width:800px){.ds-button{min-height:48px;font-size:clamp(.82rem,3.75vw,1rem);gap:8px;padding-inline:13px}.ds-button svg{width:17px}}@media(max-height:600px){.ds-button{min-height:44px;padding-inline:12px}}"
+    },
+    {
+      "name": "Acción secundaria",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Acceso al CV junto a la acción principal.",
+      "html": "<button class=\"ds-button\" type=\"button\">Ver CV <svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 12h17m-7-7 7 7-7 7\"/></svg></button>",
+      "css": ".ds-button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:44px;min-height:44px;padding:0;border:0;background:transparent;color:var(--color-ivory,#fff8f4);text-decoration:none;cursor:pointer;touch-action:manipulation;font:400 1rem/1.5 Manrope,sans-serif;min-height:54px;padding:0 clamp(18px,1.75vw,28px);gap:clamp(10px,1.55vw,24px);border-radius:40px;border:1px solid #aaa3c499;font-weight:650;background:#100f2b66;color:var(--color-ivory,#fff8f4)}.ds-button:is(:hover,:active){border-color:var(--color-hud,#ffba94);}.ds-button:focus-visible{outline:3px solid var(--color-hud,#ffba94);outline-offset:4px}@media(prefers-reduced-motion:no-preference){.ds-button{transition:border-color .17s,background-color .17s}}@media(max-width:1050px){.ds-button{font-size:.93rem;padding-inline:16px}}@media(max-width:800px){.ds-button{min-height:48px;font-size:clamp(.82rem,3.75vw,1rem);gap:8px;padding-inline:13px}.ds-button svg{width:17px}}@media(max-height:600px){.ds-button{min-height:44px;padding-inline:12px}}"
+    },
+    {
+      "name": "Índice de proyectos",
+      "kind": "nav",
+      "refersTo": "index",
+      "description": "Enlaces numerados y selector por nombre a 1120 px o menos.",
+      "html": "<nav class=\"ds-index\" aria-label=\"Elegir proyecto\"><select aria-label=\"Elegir proyecto\"><option>GRADEO</option><option>OneCtrl</option><option>Super Motion Studio</option><option>Estudio A21 Arquitectura</option><option>LONDRES</option><option>ceviCHESS</option></select><a href=\"#gradeo\" aria-current=\"step\"><span>01</span> GRADEO</a><a href=\"#onectrl\"><span>02</span> OneCtrl</a></nav>",
+      "css": ".ds-index{display:flex;gap:12px;align-items:center;justify-content:space-between;height:66px;background:linear-gradient(var(--color-obsidian,#090918) 70%,transparent)}.ds-index a{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:44px;min-height:44px;padding:0;border:0;background:transparent;color:var(--color-ivory,#fff8f4);text-decoration:none;cursor:pointer;touch-action:manipulation;font:400 1rem/1.5 Manrope,sans-serif;color:var(--color-muted,#c8c6de);gap:8px;font-size:clamp(.81rem,1vw,1rem);font-weight:600;border-bottom:1px solid transparent}.ds-index a:is(:hover,:active,[aria-current]){color:var(--color-hud,#ffba94)}.ds-index a[aria-current]{border-color:currentColor}.ds-index span{font:.8rem Plex,monospace}.ds-index select{display:none}.ds-index a:focus-visible{outline:3px solid var(--color-hud,#ffba94);outline-offset:4px}.ds-index select:focus-visible{outline:3px solid var(--color-hud,#ffba94);outline-offset:4px}@media(max-width:1120px){.ds-index a{display:none}.ds-index select{display:block;width:100%;height:44px;background:var(--color-obsidian,#090918);color:var(--color-hud,#ffba94);border:0;border-bottom:1px solid var(--color-line,#aca3da42);font:600 1rem Manrope,sans-serif;cursor:pointer}}@media(max-width:800px){.ds-index{height:48px}}"
+    },
+    {
+      "name": "Navegación entre escenas",
+      "kind": "nav",
+      "refersTo": "direction",
+      "description": "Flechas al inicio del recorrido.",
+      "html": "<div class=\"ds-step\"><button type=\"button\" aria-label=\"Anterior\" disabled><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 21V4m-7 7 7-7 7 7\"/></svg></button><button type=\"button\" aria-label=\"Siguiente\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3v17m-7-7 7 7 7-7\"/></svg></button></div>",
+      "css": ".ds-step{display:flex;gap:14px}.ds-step button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:44px;min-height:44px;padding:0;border:0;background:transparent;color:var(--color-ivory,#fff8f4);text-decoration:none;cursor:pointer;touch-action:manipulation;font:400 1rem/1.5 Manrope,sans-serif;border-radius:50%;border:1px solid #aaa3c499}.ds-step button:disabled{opacity:.38;cursor:default}.ds-step button:enabled:is(:hover,:active){color:var(--color-hud,#ffba94);border-color:currentColor}.ds-step button:focus-visible{outline:3px solid var(--color-hud,#ffba94);outline-offset:4px}"
+    },
+    {
+      "name": "Selección de captura",
+      "kind": "chip",
+      "refersTo": "choice",
+      "description": "Vistas disponibles de GRADEO.",
+      "html": "<div class=\"ds-choices\" role=\"group\" aria-label=\"GRADEO\"><button type=\"button\" aria-pressed=\"true\">Buscador</button><button type=\"button\" aria-pressed=\"false\">Ranking</button><button type=\"button\" aria-pressed=\"false\">Resultados</button></div>",
+      "css": ".ds-choices{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ds-choices button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:44px;min-height:44px;padding:0;border:0;background:transparent;color:var(--color-ivory,#fff8f4);text-decoration:none;cursor:pointer;touch-action:manipulation;font:400 1rem/1.5 Manrope,sans-serif;background:#10141c;border:1px solid #626b7e;border-radius:28px;padding:6px 13px;font-size:.92rem}.ds-choices button:is([aria-pressed=true],:hover,:active){background:#362638;color:var(--color-hud,#ffba94);border-color:var(--color-hud,#ffba94)}.ds-choices button:focus-visible{outline:3px solid var(--color-hud,#ffba94);outline-offset:4px}@media(max-width:480px){.ds-choices button{padding-inline:9px;font-size:.85rem}}"
+    },
+    {
+      "name": "Búsqueda de ejemplo",
+      "kind": "input",
+      "refersTo": "search",
+      "description": "Campo para probar una consulta con nombres ficticios.",
+      "html": "<div class=\"ds-search\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6\"/></svg><input type=\"search\" aria-label=\"Nombre de ejemplo\" value=\"Garsía\" maxlength=\"60\" autocomplete=\"off\" placeholder=\"Nombre de ejemplo\"></div>",
+      "css": ".ds-search{position:relative}.ds-search svg{position:absolute;top:16px;left:14px;color:var(--color-muted,#c8c6de)}.ds-search input{box-sizing:border-box;width:100%;height:48px;padding:0 12px 0 44px;font:1rem/1.5 Manrope,sans-serif;background:var(--color-obsidian,#090918);color:var(--color-ivory,#fff8f4);caret-color:var(--color-hud,#ffba94);border-radius:6px;border:1px solid #69728a}.ds-search input::placeholder{color:var(--color-muted,#c8c6de)}.ds-search input:is(:hover,:active){cursor:text}.ds-search input:focus-visible{outline:3px solid var(--color-hud,#ffba94);outline-offset:4px}"
+    },
+    {
+      "name": "Controles del visor",
+      "kind": "button",
+      "refersTo": "close",
+      "description": "Ampliar o ajustar la imagen y cerrar el diálogo.",
+      "html": "<div class=\"ds-visor\"><button class=\"ds-magnify\" type=\"button\">Ampliar</button><button type=\"button\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5l14 14M5 19 19 5\"/></svg> Cerrar</button></div>",
+      "css": ".ds-visor{display:flex;justify-content:space-between;gap:8px}.ds-visor button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:44px;min-height:44px;padding:0;border:0;background:transparent;color:var(--color-ivory,#fff8f4);text-decoration:none;cursor:pointer;touch-action:manipulation;font:400 1rem/1.5 Manrope,sans-serif;gap:8px;color:var(--color-obsidian,#090918);background:var(--color-ivory,#fff8f4);font-weight:700;padding:0 18px;border-radius:32px}.ds-visor button:is(:hover,:active){background:var(--color-hud,#ffba94)}.ds-visor .ds-magnify{background:var(--color-panel,#1c1932);color:var(--color-ivory,#fff8f4);border:1px solid var(--color-muted,#c8c6de)}.ds-visor .ds-magnify:is(:hover,:active){background:var(--color-panel,#1c1932);color:var(--color-hud,#ffba94)}.ds-visor button:focus-visible{outline:3px solid var(--color-hud,#ffba94);outline-offset:4px}"
+    },
+    {
+      "name": "Pausa de movimiento",
+      "kind": "button",
+      "refersTo": "motion",
+      "description": "Control orbital con una diagonal cuando la animación está en pausa.",
+      "html": "<button class=\"ds-motion\" type=\"button\" aria-label=\"Pausar animaciones\" aria-pressed=\"false\"><svg width=\"25\" height=\"25\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.35\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7 12a5 5 0 1 0 10 0 5 5 0 1 0-10 0ZM6 11C-6 25 8 21 16 13S24-2 13 6\"/></svg></button>",
+      "css": ".ds-motion{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:44px;min-height:44px;padding:0;border:0;background:transparent;color:var(--color-ivory,#fff8f4);text-decoration:none;cursor:pointer;touch-action:manipulation;font:400 1rem/1.5 Manrope,sans-serif;position:relative}.ds-motion:is(:hover,:active){color:var(--color-hud,#ffba94)}.ds-motion[aria-pressed=true]::after{content:\"\";position:absolute;top:50%;left:20%;width:60%;height:2px;background:currentColor;rotate:45deg}.ds-motion:focus-visible{outline:3px solid var(--color-hud,#ffba94);outline-offset:4px}"
+    },
+    {
+      "name": "Firma de portada",
+      "kind": "custom",
+      "refersTo": "name",
+      "description": "Nombre de pila en Manrope y apellido en Bodoni Moda cursiva.",
+      "html": "<h2 class=\"ds-name\" tabindex=\"-1\">Giancarlo<br><em>Larios</em><span>.</span></h2>",
+      "css": ".ds-name{margin:0;color:var(--color-ivory,#fff8f4);font:600 clamp(3rem,min(7.5vw,13svh),6rem)/1 Manrope,sans-serif;letter-spacing:-.04em}.ds-name em{font:italic 500 1em/1 Bodoni,serif;letter-spacing:-.04em}.ds-name span{color:var(--color-hud,#ffba94)}.ds-name:focus-visible{outline:3px solid var(--color-hud,#ffba94);outline-offset:4px}@media(max-width:800px){.ds-name{font-size:clamp(3rem,min(16vw,8.8svh),5rem);text-align:center}}@media(max-height:550px) and (min-width:560px){.ds-name{font-size:min(7vw,12svh);text-align:left}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "El horizonte de Astra",
+    "overview": "Un horizonte índigo cruza la pantalla detrás del nombre de Giancarlo Larios. Dos órbitas finas rodean un nudo de caracteres violetas y melocotón. El apellido en cursiva y el punto de color cierran la firma.\n\nAl bajar, la escultura cambia de forma, pierde intensidad y deja espacio a las capturas. Los proyectos alternan imagen y texto sobre el mismo cielo. En las páginas de lectura, el horizonte queda atenuado y las líneas finas separan los temas.",
+    "keyCharacteristics": [
+      "Nombre en dos líneas y punto melocotón.",
+      "Escultura ASCII en Canvas sobre un cielo continuo.",
+      "Índices numéricos, controles circulares y capturas sin recortes."
+    ],
+    "rules": [
+      {
+        "name": "The Astra Rule",
+        "body": "Al recorrer los proyectos, la captura debe quedar por delante de la escultura. El cielo se oscurece y los caracteres se atenúan antes de llegar al primer proyecto.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do conservar la proporción de cada captura con `object-fit: contain`.",
+      "Do comprobar a 320 px que se pueda llegar a proyectos y CV con los dos enlaces visibles.",
+      "Do mantener el contorno de foco de 3 px con 4 px de separación."
+    ],
+    "donts": [
+      "Don't reducir los mandos circulares por debajo de 44 × 44 px.",
+      "Don't extender las sombras de vídeos y vistas previas al texto ni a los botones.",
+      "Don't exigir movimiento o un puntero preciso para abrir un proyecto o ampliar una captura."
+    ]
+  }
+}

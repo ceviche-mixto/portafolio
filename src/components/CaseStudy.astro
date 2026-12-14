@@ -36,16 +36,17 @@ const stats=[['919',es?'docentes':'instructors'],['84',es?'reseñas aprobadas':'
         <p>{summary}</p>
         <div class="actions">
           <a class="button primary" href="#demo">{es?'Probar demo':'Try demo'} <Icon name="down"/></a>
-          {url && <a class="button" href={url}>{es?'Visitar sitio':'Visit site'} <Icon name="arrow"/></a>}
+          {url && <a class="button" href={url} target="_blank" rel="noopener noreferrer">{es?'Visitar sitio':'Visit site'} <Icon name="arrow"/></a>}
         </div>
       </div>
       <figure class={slug}>
         {slug==='studio' ? <div class="frames">
-          {[2,0,1].map(i=><figure><img class="skeleton" width="360" height="640"
-            src={'/images/projects/'+images[i]} alt={slides[i].alt}/><figcaption>{study.labels[i]}</figcaption></figure>)}
-        </div> : video ? <video class="skeleton" src={'/images/projects/'+video} autoplay loop muted playsinline controls
+          {[2,0,1].map(i=><figure><button class="zoomable"><img class="skeleton" width="360" height="640"
+            src={'/images/projects/'+images[i]} alt={slides[i].alt}/></button><figcaption>{study.labels[i]}</figcaption></figure>)}
+        </div> : video ? <video class="skeleton" src={'/images/projects/'+video} loop muted playsinline disablepictureinpicture
             width="640" height="640" poster={'/images/projects/'+images[0]} aria-label={study.demo}></video>
-          : <img class="skeleton" width="1440" height="900" src={'/images/projects/'+images[0]} alt={slides[0].alt}/>}
+          : <button class="zoomable"><img class="skeleton" width={slug==='onectrl'?1220:1440} height={slug==='onectrl'?687:900}
+              src={'/images/projects/'+images[0]} alt={slides[0].alt}/></button>}
         {slug==='londres' && <figcaption>{es?'HUD real de PyQt6 con una conversación de ejemplo.':'Actual PyQt6 HUD with a sample conversation.'}</figcaption>}
         {slug==='cevichess' && <figcaption>{es?'Indicaciones del motor para las jugadas 6, 10 y 17.':'Engine guidance for moves 6, 10 and 17.'}</figcaption>}
       </figure>
@@ -91,6 +92,13 @@ const stats=[['919',es?'docentes':'instructors'],['84',es?'reseñas aprobadas':'
 </Layout>
 <script>
   import '../scripts/scroll3d'
+  function demoLanguage() {
+    document.querySelectorAll<HTMLAnchorElement>('.language a').forEach(link=>{
+      link.hash = location.hash==='#demo' ? '#demo' : ''
+    })
+  }
+  demoLanguage()
+  window.addEventListener('hashchange',demoLanguage)
 </script>
 <style>
   .return,.return a,.next {display:flex;align-items:center;gap:10px}
@@ -105,12 +113,13 @@ const stats=[['919',es?'docentes':'instructors'],['84',es?'reseñas aprobadas':'
   p {color:var(--color-muted);font-size:clamp(1rem,1.39vw,1.25rem);line-height:1.65;max-width:67ch;text-wrap:pretty}
   p+p {margin-top:1em}
   .actions,.next {flex-wrap:wrap}
-  .lead img,video {width:100%;object-fit:contain;aspect-ratio:1.6;height:auto;border-radius:8px}
-  video {max-height:58dvh;aspect-ratio:auto;height:clamp(270px,36vw,510px)}
-  .londres video {aspect-ratio:1120/606;height:auto}
+  .lead img,video {width:100%;object-fit:contain;height:auto;border-radius:8px}
+  video {aspect-ratio:1;max-width:min(100%,58svh);margin:auto}
+  .londres video {aspect-ratio:1120/606;max-width:100%}
   .studio img {aspect-ratio:9/16}
   .studio figure:nth-child(2) {translate:0 -8%}
   figcaption {margin-top:10px;text-align:center;color:var(--color-muted);font-size:.9rem}
+  .story h2 {font-family:Bodoni,serif;font-weight:500;font-style:italic;color:var(--color-amber);line-height:1.25}
   .story,article {border-top:1px solid var(--color-line);padding-block:clamp(40px,6vw,80px)}
   h2,.next strong {font-size:clamp(1.75rem,3vw,2.75rem);letter-spacing:-.035em;line-height:1.1}
   .project-plane {perspective:1400px}

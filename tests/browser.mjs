@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {mkdir,readFile,writeFile} from 'node:fs/promises'
 import {chromium} from 'playwright'
 
-const baseURL=process.env.PREVIEW_URL || 'http://127.0.0.1:4321'
+const baseURL=process.env.PREVIEW_URL || 'http://localhost:4321'
 const browser=await chromium.launch({channel:'chrome'})
 const ids=['gradeo','onectrl','studio','a21','londres','cevichess']
 const results=[],failures=[]
@@ -19,18 +19,43 @@ async function swipe(page,horizontal) {
   await cdp.detach()
 }
 
-async function playing(page) {
-  const video=page.locator('video:visible')
+async function playing(page,selector='main video') {
+  const video=page.locator(selector)
   await video.scrollIntoViewIfNeeded()
-  await page.waitForFunction(()=>{
-    const v=[...document.querySelectorAll('video')].find(v=>!v.closest('[hidden],[inert]'))
+  await page.waitForFunction(selector=>{
+    const v=document.querySelector(selector)
     return v && v.readyState>=2 && !v.paused && v.currentTime>0
-  })
+  },selector)
   const info=await video.evaluate(v=>[v.readyState,v.paused,v.currentTime,v.loop,v.muted,v.playsInline,v.autoplay])
   assert.ok(info[0]>=2 && !info[1] && info.slice(3).every(Boolean))
   await page.waitForTimeout(220)
   assert.notEqual(await video.evaluate(v=>v.currentTime),info[2])
+  await video.evaluate(v=>{v.currentTime=v.duration-.15})
+  await page.waitForFunction(selector=>{
+    const v=document.querySelector(selector)
+    return !v.seeking && v.currentTime<1.5 && !v.paused
+  },selector)
   return 'readyState '+info[0]+', paused '+info[1]
+}
+
+async function zoom(page,trigger,close) {
+  const dialog=page.locator('.lightbox')
+  await trigger.click()
+  assert.ok(await dialog.isVisible())
+  await dialog.locator('img').evaluate(img=>img.decode())
+  assert.equal(await dialog.locator('img').getAttribute('src'),await trigger.locator('img').evaluate(img=>img.currentSrc))
+  const magnify=dialog.locator('.magnify')
+  if(!await dialog.locator('.viewport').evaluate(v=>v.scrollWidth>v.clientWidth)) await magnify.click()
+  assert.ok(await dialog.locator('.viewport').evaluate(v=>v.scrollWidth>v.clientWidth))
+  assert.ok(await dialog.locator('.dismiss').evaluate(b=>{
+    const r=b.getBoundingClientRect()
+    return r.top>=0 && r.right<=innerWidth && r.height>=44 && b.contains(document.elementFromPoint(r.x+20,r.y+20))
+  }))
+  if(close==='escape') await page.keyboard.press('Escape')
+  else if(close==='outside') await page.mouse.click(5,5)
+  else await dialog.locator('.dismiss').click()
+  await dialog.waitFor({state:'hidden'})
+  assert.ok(await trigger.evaluate(el=>el===document.activeElement))
 }
 
 async function inspect(page,label,stage,errors) {
@@ -41,19 +66,18 @@ async function inspect(page,label,stage,errors) {
   })))
   await page.waitForTimeout(100)
   const shot=label+'.png'
-  await page.screenshot({path:'.qa/'+shot,fullPage:true,scale:'css'})
+  await page.screenshot({path:'.qa/'+shot,fullPage:!stage,scale:'css'})
   const state=await page.evaluate(async stage=>{
     const {violations}=await window.axe.run()
     const invalid=violations.map(v=>[v.id,v.nodes.map(n=>[n.target,n.failureSummary])])
     const clipped=[]
     if(stage){
-      const main=document.querySelector('main').getBoundingClientRect()
       for(const el of document.querySelectorAll('.scene:not([inert]) :is(h1,h2,a,button,video,img)')){
         if(el.closest('[inert],[hidden]') || !el.offsetWidth)continue
         const r=el.getBoundingClientRect()
-        if(r.left < -1 || r.right>innerWidth+1 || r.top<main.top-1 || r.bottom>main.bottom+1)clipped.push([el.outerHTML.slice(0,80),r.x,r.y,r.bottom])
+        if(r.left < -1 || r.right>innerWidth+1)clipped.push([el.outerHTML.slice(0,80),r.x,r.y,r.bottom])
       }
-      if(innerHeight!==document.documentElement.scrollHeight || scrollY || getComputedStyle(document.body).overflowY!=='hidden')clipped.push('scroll')
+      if(innerHeight>=document.documentElement.scrollHeight || getComputedStyle(document.body).overflowY==='hidden')clipped.push('scroll')
     }
     return {invalid,clipped,overflow:document.documentElement.scrollWidth-innerWidth,cls:window.shifts.reduce((a,b)=>a+b,0)}
   },stage)
@@ -70,7 +94,7 @@ async function inspect(page,label,stage,errors) {
 async function home(page,tag,path,mobile,errors) {
   assert.equal(await page.locator('[data-mode],[data-motion],a[download],#mic').count(),0)
   assert.equal(await page.locator('.hero .button').last().getAttribute('href'),path+'cv')
-  assert.equal(await page.locator('footer a.email').getAttribute('href'),'mailto:giancarlarios123@gmail.com')
+  assert.equal(await page.locator('footer a.email').getAttribute('href'),'mailto:giancarlolarios123@gmail.com')
   const fps=await page.evaluate(()=>new Promise(resolve=>{
     let frames=0
     requestAnimationFrame(start=>requestAnimationFrame(function sample(now){
@@ -81,26 +105,34 @@ async function home(page,tag,path,mobile,errors) {
   }))
   const first=await inspect(page,tag,true,errors)
   first.note=fps+' fps'
+  await playing(page,'.sky video')
   if(mobile) await swipe(page,false)
   else await page.mouse.wheel(0,130)
-  await page.waitForSelector('.interlude:not([hidden])')
-  await page.waitForSelector('.interlude',{state:'hidden'})
+  await page.waitForFunction(()=>scrollY>0)
+  await page.waitForTimeout(420)
   for(const [i,id] of ids.entries()) {
     if(i===1 && mobile) await swipe(page,true)
-    else if(i===2 && !mobile) await page.mouse.wheel(0,120)
-    else if(i) await page.keyboard.press('ArrowRight')
-    const area=page.locator('[data-project="'+id+'"]:not([inert])')
-    await area.waitFor({state:'visible'})
-    await page.waitForTimeout(600)
+    else if(i===2) await page.keyboard.press('ArrowRight')
+    else if(i && mobile) await page.locator('.index select').selectOption(id)
+    else if(i) await page.locator('.index a').nth(i).click()
+    else await page.locator('header nav a').first().click()
+    const area=page.locator('[data-project="'+id+'"]')
+    await page.waitForSelector('.index a[href="#'+id+'"][aria-current]',{state:'attached'})
+    await page.waitForFunction(id=>{
+      const y=document.getElementById(id).getBoundingClientRect().top
+      return Math.abs(y-document.querySelector('header').offsetHeight-document.querySelector('.index').offsetHeight)<2
+    },id)
+    assert.equal(await page.locator('.language a').last().evaluate(a=>a.hash),'#'+id)
     const url=path+(path==='/'?'proyectos/':'projects/')+id
     assert.equal(await area.locator('.primary').getAttribute('href'),url)
     assert.equal(await area.locator('.button').last().getAttribute('href'),url+'#demo')
     if(id==='onectrl') confidential(await area.innerText())
-    const note=await area.locator('video').count()?await playing(page):''
+    const note=await area.locator('video').count()?await playing(page,'#'+id+' video'):''
     const row=await inspect(page,tag+'-stage-'+id,true,errors)
     row.note=note
     await area.locator('.swap').click()
     assert.ok(await area.locator('img:visible').first().isVisible())
+    await zoom(page,area.locator('.zoomable:visible'),['button','escape','outside'][i%3])
     if(!mobile && !i) {
       await area.locator('h2 a').hover()
       await page.waitForSelector('.hover-preview.visible')
@@ -108,25 +140,26 @@ async function home(page,tag,path,mobile,errors) {
     }
   }
   await page.keyboard.press('ArrowDown')
-  await page.waitForTimeout(620)
+  await page.waitForSelector('.deck a[href="#trayectoria"][aria-current]')
+  await page.waitForTimeout(580)
   await inspect(page,tag+'-end',true,errors)
   assert.equal(await page.locator('.career .button').getAttribute('href'),path+'cv')
   await page.locator('[data-copy]').click()
-  assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'giancarlarios123@gmail.com')
+  assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'giancarlolarios123@gmail.com')
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.locator('.brand').click()
   const frozen=await page.locator('canvas').evaluate(c=>c.toDataURL())
   await page.waitForTimeout(160)
   assert.ok(await page.locator('canvas').evaluate((c,f)=>c.toDataURL()===f,frozen))
   await page.locator('.hero .primary').click()
-  assert.ok(await page.locator('.interlude').isHidden())
+  await page.waitForSelector('.index a[aria-current]',{state:'attached'})
   await page.keyboard.press('ArrowUp')
   assert.ok(await page.locator('.hero').isVisible())
   await page.locator('header nav a').last().click()
   assert.ok(await page.locator('footer').isVisible())
   await page.locator('.deck a').nth(1).click()
   assert.ok(await page.locator('[data-project=gradeo]').isVisible())
-  console.log(tag,'100dvh',fps,'fps')
+  console.log(tag,'scroll',fps,'fps')
 }
 
 function confidential(copy) {
@@ -136,17 +169,19 @@ function confidential(copy) {
 async function study(page,tag,id,path,errors) {
   if(id==='onectrl') confidential(await page.locator('main').innerText())
   const note=await page.locator('video').count()?await playing(page):''
-  await page.evaluate(()=>scrollTo(0,0))
+  await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}))
   await page.waitForTimeout(420)
   const row=await inspect(page,tag+'-'+id,false,errors)
   row.note=note
   assert.equal(await page.locator('.next').getAttribute('href'),path+ids[(ids.indexOf(id)+1)%ids.length])
-  const buttons=page.locator('.gallery button')
+  for (const trigger of await page.locator('.lead .zoomable').all()) await zoom(page,trigger,'button')
+  const buttons=page.locator('.gallery .choices button')
   for(const [i,button] of (await buttons.all()).entries()){
     await button.click()
     assert.equal(await button.getAttribute('aria-pressed'),'true')
     assert.ok(await page.locator('.gallery img').nth(i).isVisible())
     await page.locator('.gallery img').nth(i).evaluate(el=>el.decode())
+    await zoom(page,page.locator('.gallery .zoomable').nth(i),['outside','button','escape'][i])
   }
   if(id==='gradeo'){
     await page.locator('[data-example="Ana García"]').click()
@@ -170,6 +205,7 @@ async function study(page,tag,id,path,errors) {
     for(const [n,move] of [[10,'Bd3'],[17,'Rd8#'],[6,'Qb3']]){
       await page.locator('[data-position="'+n+'"]').click()
       assert.equal(await page.locator('.chess b:visible').innerText(),move)
+      await zoom(page,page.locator('.board .zoomable:visible'),'escape')
     }
   }
   await page.locator('.next').scrollIntoViewIfNeeded()
@@ -198,7 +234,7 @@ async function check(lang,width,height) {
   const prefix=path+(lang==='es'?'proyectos/':'projects/')
   const page=await browser.newPage({baseURL,viewport:{width,height},hasTouch:mobile,isMobile:mobile,deviceScaleFactor:mobile?2:1,
     permissions:['clipboard-read','clipboard-write']})
-  page.setDefaultTimeout(8000)
+  page.setDefaultTimeout(14000)
   const errors=[]
   page.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text())})
   page.on('pageerror',e=>errors.push(e.message))
@@ -221,6 +257,14 @@ async function check(lang,width,height) {
         await page.addScriptTag({content:axe})
         assert.equal(await page.locator('html').getAttribute('lang'),lang)
         assert.equal(await page.locator('.language [aria-current]').innerText(),lang.toUpperCase())
+        assert.deepEqual(await page.evaluate(()=>[
+          ...[...document.links].filter(link=>{
+            const external=/^https?:$/.test(link.protocol) && link.origin!==location.origin
+            return external ? link.target!=='_blank' || !link.relList.contains('noopener') : !!link.target
+          }).map(a=>a.href),
+          ...[...document.querySelectorAll('video')].filter(v=>v.controls!==!!v.closest('.studio,[data-project="studio"]') || !v.loop || !v.muted || !v.playsInline).map(v=>v.outerHTML),
+          ...[...document.querySelectorAll('main img:not(.zoomable img)')].map(img=>img.src)
+        ]),[])
         if(id==='home') await home(page,tag,path,mobile,errors)
         else if(id==='cv') await cv(page,tag,lang,errors)
         else await study(page,tag,id,prefix,errors)
@@ -240,13 +284,13 @@ async function boot(){
   const page=await browser.newPage({baseURL,viewport:{width:1440,height:900}})
   try {
     await page.goto('/',{waitUntil:'domcontentloaded'})
-    await page.waitForSelector('#boot:not([hidden])')
+    await page.waitForSelector('html.entering')
     await page.waitForTimeout(480)
     await page.screenshot({path:'.qa/intro.png'})
     await page.keyboard.press('Escape')
-    assert.ok(await page.locator('#boot').isHidden())
+    assert.equal(await page.locator('html.entering').count(),0)
     await page.reload()
-    assert.ok(await page.locator('#boot').isHidden())
+    assert.equal(await page.locator('html.entering').count(),0)
   } finally {await page.close()}
 }
 

@@ -6,7 +6,7 @@ const es=Astro.props.lang==='es'
 <div class="studio">
   <div class="perspective">
     <div data-tilt class="monitor">
-      <video muted autoplay loop playsinline controls src="/images/projects/studio-360.mp4" poster="/images/projects/astra-00.webp" width="360" height="640"
+      <video muted loop playsinline controls src="/images/projects/studio-360.mp4" poster="/images/projects/astra-00.webp" width="360" height="640"
         aria-label={es?'Fotograma del render de A21':'A21 render frame'} class="lift skeleton"></video>
     </div>
   </div>
@@ -27,12 +27,13 @@ const es=Astro.props.lang==='es'
   </div>
 </div>
 <script>
+  import {paused} from '../scripts/motion'
   const video = document.querySelector<HTMLVideoElement>('.studio video')!
   const frame = document.querySelector<HTMLInputElement>('#frame')!
   const presets = document.querySelectorAll<HTMLButtonElement>('[data-size]')
   const scenes = [...document.querySelectorAll<HTMLButtonElement>('[data-start]')]
   const error = document.querySelector<HTMLElement>('[data-video-error]')!
-  let resume = true
+  let resume = false
   function seek() {
     // 450 marca el final de los 15 segundos. El último cuadro se indexa con 449.
     if (video.readyState >= 1) video.currentTime = Math.min(449,frame.valueAsNumber)/30
@@ -52,7 +53,7 @@ const es=Astro.props.lang==='es'
   }
   video.addEventListener('loadedmetadata',()=>{
     if (frame.valueAsNumber) seek()
-    if (resume && !matchMedia('(prefers-reduced-motion: reduce)').matches) video.play().catch(()=>{})
+    if (resume && !paused()) video.play().catch(()=>{})
   })
   video.addEventListener('timeupdate',()=>{
     if (!video.paused) {

@@ -1,0 +1,86 @@
+<!doctype html>
+<meta charset="utf-8">
+<canvas width="1080" height="1920"></canvas>
+<script src="../../core/primitives.js"></script>
+<script>
+// Super Motion Studio recibe la toma apaisada girada 90° en su lienzo vertical.
+const rnd = random(217)
+const tau = 2 * Math.PI
+const stars = Array.from({length: 1800}, () =>
+  [rnd()*H, rnd()*W, rnd()**5, rnd()*tau])
+
+// Una nube de polvo fractal en dos planos con paralaje.
+function cloud(warm) {
+  const layer = document.createElement('canvas')
+  layer.width = 1080
+  layer.height = 640
+  const brush = layer.getContext('2d')
+  const pixels = brush.createImageData(1080,640)
+  const grid = Float32Array.from({length:65536}, rnd)
+  function noise(x,y) {
+    const i = (Math.floor(x) + 256*Math.floor(y)) & 65535
+    const u = ease(x%1), v = ease(y%1)
+    return mix(mix(grid[i],grid[(i+1)&65535],u),mix(grid[(i+256)&65535],grid[(i+257)&65535],u),v)
+  }
+  for (let j=0;j<640;j++) for (let i=0;i<1080;i++) {
+    const x=i/1080, y=j/640
+    const r=(i-750)/530
+    const edge = y - (.695 - .16*r + .2*r*r)
+    const warp = noise(4*x,5*y)
+    let dust = 0
+    for(let k=1;k<=256;k*=2) {
+      dust += (noise(k*(2+5*x+.6*warp),k*(8+10*edge+.7*warp))-.5)/k**.68
+    }
+    const density=Math.exp(-((edge+dust*.11)**2)*(warm?110:20) - r*r*1.2)
+    const p = (j*1080+i)*4
+    pixels.data.set(warm?[255,133,94]:[101,73,199],p)
+    pixels.data[p+3] = density * clamp(.5+dust) ** 1.6 * (warm?175:220)
+  }
+  brush.putImageData(pixels,0,0)
+  return layer
+}
+const clouds = [cloud(false), cloud(true)]
+scene((frame, seconds) => {
+  const t = tau * seconds / 8
+  ctx.save()
+  ctx.translate(W,0)
+  ctx.rotate(Math.PI/2)
+  ctx.fillStyle = '#090918'
+  ctx.fillRect(0,0,H,W)
+  ctx.globalCompositeOperation = 'screen'
+  clouds.forEach((plane,i)=>{
+    ctx.save()
+    pushIn(1380,700, .08*Math.sin(t+i*3),2+i,80*Math.cos(t+i*3),31*Math.sin(t+i*2))
+    ctx.drawImage(plane,-120,-100,2160,1280)
+    ctx.restore()
+  })
+  for(const [x,y,d,phase] of stars) {
+    ctx.globalAlpha = (.25+d*.58)*(.65+.35*Math.cos(t+phase))
+    circle(x+(4+14*d)*Math.sin(t+phase),y+5*Math.cos(t+phase),.52+1.18*d,phase<3?'#ffe7cf':'#bcb9ff')
+  }
+  ctx.globalAlpha = 1
+  ctx.translate(0,14*Math.sin(t))
+  const limb = new Path2D()
+  limb.moveTo(0,1150)
+  limb.bezierCurveTo(620,975,1270,740,1920,628)
+  limb.lineTo(1920,1200)
+  limb.lineTo(0,1200)
+  const rim=ctx.createLinearGradient(0,0,H,0)
+  rim.addColorStop(0,'#26196200')
+  rim.addColorStop(.42,'#976af655')
+  rim.addColorStop(.81,'#ffbd98ee')
+  rim.addColorStop(1,'#ffa58944')
+  ctx.strokeStyle = rim
+  ctx.shadowColor = '#fe8052'
+  ctx.lineWidth = 2
+  for (const blur of [85,30,8]) {
+    ctx.shadowBlur=blur
+    ctx.stroke(limb)
+  }
+  ctx.shadowBlur=0
+  ctx.globalCompositeOperation='source-over'
+  ctx.fillStyle='#09091bed'
+  ctx.fill(limb)
+  ctx.restore()
+})
+</script>

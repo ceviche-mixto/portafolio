@@ -15,9 +15,9 @@ const positions=[
   <div class="perspective">
     <div data-tilt class="board">
       {positions.map(([n],i)=>(
-        <div hidden={i!==0} class="lift">
+        <button hidden={i!==0} class="lift zoomable">
           <img class="skeleton" src={`/images/projects/overlay${n}.webp`} alt={es?`Análisis de la jugada ${n}`:`Analysis of move ${n}`} width="640" height="640" loading="lazy"/>
-        </div>
+        </button>
       ))}
     </div>
   </div>

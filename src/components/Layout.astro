@@ -1,7 +1,8 @@
 ---
 import { profile, type Language } from '../lib/site'
-import font from '@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url'
-import mono from '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2?url'
+import font from '@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url'
+import italic from '@fontsource/bodoni-moda/files/bodoni-moda-latin-500-italic.woff2?url'
+import Icon from './Icon.astro'
 import '../styles/global.css'
 import Brand from './Brand.astro'
 import LanguageLinks from './LanguageLinks.astro'
@@ -15,17 +16,20 @@ const home = paths ? (es ? '/' : '/en') : ''
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0b0d12" />
+    <meta name="theme-color" content="#090918" />
     <meta name="description" content={description} />
     <link rel="alternate" hreflang="es" href={paths?.es ?? '/'} />
     <link rel="alternate" hreflang="en" href={paths?.en ?? '/en'} />
     <title>{title} · {profile.name}</title>
     <link rel="icon" href="/images/brand/logo-ceviche.webp" />
     <link rel="preload" as="font" type="font/woff2" href={font} crossorigin />
-    <link rel="preload" as="font" type="font/woff2" href={mono} crossorigin />
+    {paths?.es !== profile.viewer.es && <link rel="preload" as="font" type="font/woff2" href={italic} crossorigin />}
   </head>
   <body id="top">
     <a class="skip" href="#main">{es ? 'Ir al contenido' : 'Skip to content'}</a>
+    <div class="sky" aria-hidden="true">
+      {!paths && <video data-src="/sky.mp4" muted loop playsinline preload="none" disablepictureinpicture></video>}
+    </div>
     <header>
       <div class="wrap bar">
         <Brand href={home || '#top'}/>
@@ -34,10 +38,20 @@ const home = paths ? (es ? '/' : '/en') : ''
           <a href={home+'#trayectoria'}>{es ? 'Trayectoria' : 'Experience'}</a>
           <a href={home+'#contacto'}>{es ? 'Contacto' : 'Contact'}</a>
         </nav>
-        <div class="language"><LanguageLinks es={es} paths={paths}/></div>
+        <div class="utilities">
+          <button class="motion" aria-label={es?'Pausar animaciones':'Pause motion'} aria-pressed="false" title={es?'Pausar o reanudar animaciones':'Pause or resume motion'}>
+            <Icon name="orbit"/>
+          </button>
+          <div class="language"><LanguageLinks es={es} paths={paths}/></div>
+        </div>
       </div>
     </header>
     <slot/>
+    <dialog class="lightbox" aria-label={es?'Imagen ampliada':'Enlarged image'}>
+      <button class="dismiss" autofocus><Icon name="close"/>{es?'Cerrar':'Close'}</button>
+      <button class="magnify" data-fit={es?'Ajustar':'Fit image'} data-zoom={es?'Ampliar':'Zoom in'}></button>
+      <div class="viewport" tabindex="0" role="region" aria-label={es?'Imagen':'Image'}></div>
+    </dialog>
     <script>
       import '../scripts/magnetic'
       import '../scripts/card25d'

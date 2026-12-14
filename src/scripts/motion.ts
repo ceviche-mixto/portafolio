@@ -1,13 +1,35 @@
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 export const fine = matchMedia('(hover: hover) and (pointer: fine)')
 
+const toggle = document.querySelector<HTMLButtonElement>('.motion')!
+let manual = false
+try { manual = !!sessionStorage.getItem('gl-pause') } catch {}
+
 export function paused() {
-  return reduced.matches
+  return reduced.matches || manual
 }
+
+function syncMotion() {
+  document.documentElement.classList.toggle('still', paused())
+  toggle.hidden = reduced.matches
+  toggle.setAttribute('aria-pressed', String(manual))
+}
+syncMotion()
+reduced.addEventListener('change', syncMotion)
+toggle.addEventListener('click', () => {
+  manual = !manual
+  try {
+    if (manual) sessionStorage.setItem('gl-pause','1')
+    else sessionStorage.removeItem('gl-pause')
+  } catch {}
+  syncMotion()
+  document.dispatchEvent(new Event('motionchange'))
+})
 
 export function onMotionChange(update: () => void) {
   reduced.addEventListener('change', update)
   fine.addEventListener('change', update)
+  document.addEventListener('motionchange', update)
 }
 
 // El tiempo local se detiene al salir de pantalla o al ocultar la pestaña.
@@ -24,7 +46,7 @@ export function animate(element: Element, draw: (seconds: number) => void) {
   }
   function sync() {
     cancelAnimationFrame(frame)
-    if (!visible || document.hidden || paused() || element.closest('[inert]')) return
+    if (!visible || document.hidden || paused()) return
     previous = performance.now()
     frame = requestAnimationFrame(tick)
   }
@@ -33,7 +55,5 @@ export function animate(element: Element, draw: (seconds: number) => void) {
     sync()
   }).observe(element)
   onMotionChange(sync)
-  const scene = element.closest('.scene')
-  if (scene) new MutationObserver(sync).observe(scene,{attributeFilter:['inert']})
   document.addEventListener('visibilitychange', sync)
 }

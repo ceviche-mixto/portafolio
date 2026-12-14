@@ -4,7 +4,7 @@ import {profile,type Language} from '../lib/site'
 interface Props { lang:Language }
 const es=Astro.props.lang==='es'
 ---
-<footer>
+<footer id="contacto">
   <h2 tabindex="-1">{es?'Contacto':'Contact'}</h2>
   <div class="contact">
     <a class="email" href={'mailto:'+profile.email}>{profile.email}</a>
@@ -13,8 +13,8 @@ const es=Astro.props.lang==='es'
     <span role="status"></span>
   </div>
   <div class="links">
-    <a href={profile.github}>GitHub <Icon name="arrow"/></a>
-    <a href={profile.linkedin}>LinkedIn <Icon name="arrow"/></a>
+    <a href={profile.github} target="_blank" rel="noopener noreferrer">GitHub <Icon name="arrow"/></a>
+    <a href={profile.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn <Icon name="arrow"/></a>
   </div>
   <div class="base">
     <span>© {new Date().getFullYear()} {profile.name}</span>

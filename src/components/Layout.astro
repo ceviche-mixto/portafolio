@@ -1,0 +1,47 @@
+---
+import { profile, type Language } from '../lib/site'
+import font from '@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url'
+import mono from '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2?url'
+import '../styles/global.css'
+import Brand from './Brand.astro'
+import LanguageLinks from './LanguageLinks.astro'
+interface Props { lang: Language, title: string, description: string, paths?: Record<Language,string> }
+const {lang,title,description,paths} = Astro.props
+const es = lang==='es'
+const home = paths ? (es ? '/' : '/en') : ''
+---
+<!doctype html>
+<html {lang} class:list={{staged:!paths}}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b0d12" />
+    <meta name="description" content={description} />
+    <link rel="alternate" hreflang="es" href={paths?.es ?? '/'} />
+    <link rel="alternate" hreflang="en" href={paths?.en ?? '/en'} />
+    <title>{title} · {profile.name}</title>
+    <link rel="icon" href="/images/brand/logo-ceviche.webp" />
+    <link rel="preload" as="font" type="font/woff2" href={font} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={mono} crossorigin />
+  </head>
+  <body id="top">
+    <a class="skip" href="#main">{es ? 'Ir al contenido' : 'Skip to content'}</a>
+    <header>
+      <div class="wrap bar">
+        <Brand href={home || '#top'}/>
+        <nav aria-label={es ? 'Principal' : 'Main'}>
+          <a href={home+'#proyectos'}>{es ? 'Proyectos' : 'Projects'}</a>
+          <a href={home+'#trayectoria'}>{es ? 'Trayectoria' : 'Experience'}</a>
+          <a href={home+'#contacto'}>{es ? 'Contacto' : 'Contact'}</a>
+        </nav>
+        <div class="language"><LanguageLinks es={es} paths={paths}/></div>
+      </div>
+    </header>
+    <slot/>
+    <script>
+      import '../scripts/magnetic'
+      import '../scripts/card25d'
+      import '../scripts/media'
+    </script>
+  </body>
+</html>

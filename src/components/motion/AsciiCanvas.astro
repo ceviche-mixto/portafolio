@@ -1,39 +1,5 @@
----
-import {profile, type Language} from '../../lib/site'
-interface Props { lang: Language }
-const es = Astro.props.lang === 'es'
----
 <canvas aria-hidden="true" class="field"></canvas>
-<div class="hud wrap">
-  <div role="group" aria-label={es ? 'Modo visual' : 'Visual mode'} class="modes">
-    {['Matrix','Bayer','Wireframe'].map(mode => (
-      <button type="button" data-mode={mode} aria-pressed={mode === 'Bayer'}>{mode}</button>
-    ))}
-  </div>
-  <a href="#proyectos" class="explore" aria-label={es ? 'Explorar proyectos' : 'Explore projects'}>
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-      <path d="m5 6 7 7 7-7m-14 7 7 7 7-7"/>
-    </svg>
-  </a>
-  <div class="social"><a href={profile.github}>GitHub</a><a href={profile.linkedin}>LinkedIn</a></div>
-</div>
 <script>
   import { ascii } from '../../scripts/ascii'
   ascii(document.querySelector<HTMLCanvasElement>('.field')!)
 </script>
-<style>
-  .field { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
-  .hud { position:relative; display:flex; align-items:center; justify-content:space-between; padding-block:14px; }
-  .hud::before { content:""; position:absolute; inset:-12px -8% 0; background:linear-gradient(transparent,#0b0d12e6 52%); pointer-events:none; }
-  .modes,.social { position:relative; display:flex; gap:16px; align-items:center; font: .85rem Plex,monospace; color: var(--color-muted); }
-  a,button { display:grid; place-content:center; }
-  [aria-pressed=true],a:hover,button:hover { color:var(--color-hud); }
-  [aria-pressed=true] { text-decoration:underline; text-underline-offset:6px; }
-  .explore { position:absolute; left:50%; transform:translateX(-50%); border:1px solid #627083; border-radius:50%; color:var(--color-hud); }
-  @media(max-width:740px) {
-    .social { display:none; }
-    .modes { gap:12px; font-size:.78rem; }
-    .explore { position:relative; left:auto; transform:none; }
-  }
-  @media(max-height:550px) { .hud { padding-block:2px; } }
-</style>

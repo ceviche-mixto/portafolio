@@ -1,28 +1,14 @@
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-const control = document.querySelector<HTMLButtonElement>('[data-motion]')!
 export const fine = matchMedia('(hover: hover) and (pointer: fine)')
-const change = new EventTarget()
 
 export function paused() {
-  return reduced.matches || control.getAttribute('aria-pressed') === 'true'
+  return reduced.matches
 }
 
 export function onMotionChange(update: () => void) {
-  change.addEventListener('change', update)
+  reduced.addEventListener('change', update)
+  fine.addEventListener('change', update)
 }
-
-function update() {
-  control.hidden = reduced.matches
-  change.dispatchEvent(new Event('change'))
-}
-
-control.addEventListener('click', () => {
-  control.setAttribute('aria-pressed', String(!paused()))
-  update()
-})
-reduced.addEventListener('change', update)
-fine.addEventListener('change', update)
-update()
 
 // El tiempo local se detiene al salir de pantalla o al ocultar la pestaña.
 export function animate(element: Element, draw: (seconds: number) => void) {
@@ -38,7 +24,7 @@ export function animate(element: Element, draw: (seconds: number) => void) {
   }
   function sync() {
     cancelAnimationFrame(frame)
-    if (!visible || document.hidden || paused()) return
+    if (!visible || document.hidden || paused() || element.closest('[inert]')) return
     previous = performance.now()
     frame = requestAnimationFrame(tick)
   }
@@ -47,5 +33,7 @@ export function animate(element: Element, draw: (seconds: number) => void) {
     sync()
   }).observe(element)
   onMotionChange(sync)
+  const scene = element.closest('.scene')
+  if (scene) new MutationObserver(sync).observe(scene,{attributeFilter:['inert']})
   document.addEventListener('visibilitychange', sync)
 }

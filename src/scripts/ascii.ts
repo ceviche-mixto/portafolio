@@ -1,127 +1,156 @@
 import { animate, fine, paused, onMotionChange } from './motion'
 
-const bayer = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5]
-const colors = ['#233379','#253bd6','#325af9','#198afa','#00c9ff','#00f0ff','#a1fbff']
+const ramp = ' .:-=+*#%@'
+const inks = ['#233366','#2c409d','#3655e8','#357dff','#00bdff','#00efff','#99fcff','#fff2da']
+const logo = ['0111110011000','1100000011000','1100000011000','1101110011000','1100110011000','1100110011000','0111110011111']
+const tau = Math.PI*2
+const {sin,cos} = Math
+type Point = [number,number,number,number]
 
 export function ascii(canvas: HTMLCanvasElement) {
-  const ctx = canvas.getContext('2d')!
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
   const hero = canvas.closest('section')!
-  const modes = hero.querySelectorAll<HTMLButtonElement>('[data-mode]')
   const atlas = document.createElement('canvas')
-  atlas.width = 120
-  atlas.height = 16 * colors.length
+  atlas.width = 16*ramp.length
+  atlas.height = 24*inks.length
   const glyphs = atlas.getContext('2d')!
-  glyphs.font = 'bold 14px monospace'
-  colors.forEach((color, i) => {
+  glyphs.font = 'bold 22px monospace'
+  inks.forEach((color,i)=>{
     glyphs.fillStyle = color
-    ;[...'01@%#*+=-:'].forEach((c,j) => glyphs.fillText(c, j * 12, i * 16 + 13))
+    for(let j=1;j<ramp.length;j++) glyphs.fillText(ramp[j],j*16,i*24+19)
   })
 
-  let edges: number[] = []
-  let mode = 'Bayer', w = 0, h = 0, t = 0
-  let dx = 0, dy = 0, x = 0, y = 0, last = 0, emitted = 0
-  const rings: {x:number, y:number, start:number, power:number}[] = []
-  function draw(time: number) {
-    t = time
+  const cube: Point[] = Array.from({length:16},(_,n)=>[
+    n&1?1:-1,n&2?1:-1,n&4?1:-1,n&8?1:-1
+  ])
+  const octa: Point[] = [[1,0,0,0],[-1,0,0,0],[0,1,0,0],[0,-1,0,0],[0,0,1,0],[0,0,-1,0]]
+  const torus:Point[] = []
+  for(let i=0;i<144;i++) {
+    const u=i*tau/144
+    for(let j=0;j<24;j++) {
+      const v=j*tau/24
+      const r=1.32+.39*cos(v)
+      torus.push([r*cos(u),r*sin(u),.39*sin(v),.32*sin(3*u)])
+    }
+  }
+
+  let w=0,h=0,cx=0,cy=0,radius=0,cell=0,t=0
+  let mx=0,my=0,x=0,y=0,power=0,hover=0
+  let rect:DOMRect
+  function draw(time:number) {
+    if (!ctx || !radius) return
+    t=time
     ctx.clearRect(0,0,w,h)
-    const cols = edges.length - 1
-    const lines = w < 600 ? 16 : 23
-    const phase = time * 0.46
-    let ink = -1
-    const matrix = mode === 'Matrix'
-    const wire = mode === 'Wireframe'
+    const a=.56+t*.29+power*(x-cx)/radius
+    const b=.48+t*.19+power*(y-cy)/radius
+    const c=.24+t*.23
+    const sa=sin(a),ca=cos(a),sb=sin(b),cb=cos(b),sc=sin(c),cc=cos(c)
+    // Rotaciones XW, YZ y XZ. Dos perspectivas sucesivas, 4D a 3D y 3D a pantalla.
+    function project([u,v,z,q]:Point) {
+      const xx=u*ca-q*sa, ww=u*sa+q*ca
+      const yy=v*cb-z*sb, zz=v*sb+z*cb
+      const depth=zz*cc-xx*sc
+      const scale=3.9/(4.6-ww*.86-depth*.62)
+      return {x:(xx*cc+zz*sc)*scale,y:yy*scale,z:depth+ww*.4}
+    }
+    function plot(px:number,py:number,light:number,size=cell) {
+      const dx=px-x,dy=py-y
+      const d2=(dx*dx+dy*dy)/(radius*radius)
+      if(power>.01 && d2<.75) {
+        const wave=power*(.75-d2)**2
+        const shift=wave*(.54+.38*sin(Math.sqrt(d2)*21-t*6))
+        px+=dx*shift-dy*wave*.54
+        py+=dy*shift+dx*wave*.54
+        light+=wave*3
+      }
+      const ink=Math.min(7,Math.max(0,light|0))
+      const glyph=Math.min(9,Math.max(1,2+light|0))
+      ctx!.drawImage(atlas,glyph*16,ink*24,16,24,px,py,size,size*1.5)
+    }
+
     // Cada fila se proyecta a distinta profundidad. La zona central queda libre para el nombre.
-    for (let row=0; row<lines; row++) {
-      const depth = row / lines
-      const z = depth * depth
-      const a = phase + depth * 2.6 + x * .55
-      ctx.beginPath()
-      ctx.strokeStyle = colors[row % 4 + 1]
-      ctx.globalAlpha = wire ? .58 : .88
-      for (let col=0; col<=cols; col++) {
-        const u = col / cols
-        const edge = edges[col]
-        const v = Math.sin(7*u + a) * .105 + Math.cos(11*u - phase + depth*3) * .045
-        const px = u*w
-        const py = h*(.727 + z*.145 - edge*.24 + (v + y*.05)*(.36+edge))
-        const light = Math.min(6, Math.max(0, Math.floor(2.6 + Math.sin(12*u-a+depth*4)*2 + edge*1.6)))
-        if (wire) {
-          ctx.lineTo(px,py)
-          if (col%6===0) ctx.fillRect(px-1,py-1,2,2)
-        } else if (matrix) {
-          if ((row+col)%2) continue
-          const index = (row * 3 + col + Math.floor(time*3 + u*5)) % 2
-          ctx.drawImage(atlas,index*12,light*16,12,16,px,py,9,12)
-        } else {
-          const size = 1 + z * 2.2 + bayer[(row%4)*4 + col%4] / 9
-          if (ink !== light) {
-            ctx.fillStyle = colors[light]
-            ink = light
+    ctx.globalAlpha=.55
+    for(let i=0;i<220;i++) {
+      const px=cx+radius*((i*1.237)%5-2.5)
+      const py=cy+radius*((i*i*.0173)%4.4-2.2)
+      plot(px,py+7*sin(t+i),1+sin(t*.8+i)*1.8)
+    }
+    const unit=radius*.84
+    ctx.globalAlpha=.93
+    for (const p of torus) {
+      const point=project(p)
+      plot(cx+point.x*unit,cy+point.y*unit,2.55+point.z*2+1.25*p[2])
+    }
+    function wire(points:Point[],ox:number,oy:number,scale:number) {
+      const vertices=points.map(project)
+      for(let i=0;i<vertices.length;i++) {
+        for(let j=0;j<i;j++) {
+          const bit=i^j
+          if(points===cube ? bit & (bit-1) : (i>>1)===(j>>1)) continue
+          const p=vertices[i],q=vertices[j]
+          const steps=Math.ceil(Math.hypot(q.x-p.x,q.y-p.y)*scale/(cell*.88))
+          for(let k=0;k<steps;k++) {
+            const u=k/steps
+            plot(ox+(p.x+(q.x-p.x)*u)*scale,oy+(p.y+(q.y-p.y)*u)*scale,
+              5+(p.z+(q.z-p.z)*u)*1.3)
           }
-          ctx.fillRect(px,py,size,size)
         }
       }
-      if (wire) ctx.stroke()
     }
-    for (let i=0;i<cols*2;i++) {
-      const px = ((i * 137.52) % w) + x*12
-      const py = ((i*i*11.27 + i*91.77) % h) + Math.sin(i + phase)*8 + y*10
-      ctx.globalAlpha = .26 + .16 * Math.sin(i + time)
-      ctx.drawImage(atlas,(i%8+2)*12,(i%6)*16,12,16,px,py,9,12)
-    }
-    for (const ring of rings) {
-      const age = (time-ring.start)/1.05
-      if (age < 0 || age >= 1) continue
-      ctx.globalAlpha = (1-age)*.72
-      ctx.strokeStyle = '#00f0ff'
-      ctx.beginPath()
-      ctx.arc(ring.x,ring.y,age*ring.power,0,Math.PI*2)
-      ctx.stroke()
-    }
-    ctx.globalAlpha = 1
+    wire(cube,cx,cy,radius*.77)
+    wire(octa,cx+radius*1.4,cy-radius*(1.02+.12*sin(t)),radius*.28)
+    wire(octa,cx-radius*1.32,cy+radius*(1.15+.1*cos(t)),radius*.2)
+    ctx.globalAlpha=1
+    const s=Math.max(4,radius*.047)
+    const shade=ctx.createRadialGradient(cx,cy,0,cx,cy,s*12)
+    shade.addColorStop(0,'#0b0d12')
+    shade.addColorStop(.59,'#0b0d12ed')
+    shade.addColorStop(1,'#0b0d1200')
+    ctx.fillStyle=shade
+    ctx.fillRect(cx-12*s,cy-12*s,24*s,24*s)
+    logo.forEach((row,j)=>{
+      for(let i=0;i<row.length;i++) if(row[i]==='1') {
+        ctx!.drawImage(atlas,9*16,7*24,16,24,cx+(i-6.5)*s,cy+(j-3.5)*s*1.15,s,s*1.4)
+      }
+    })
+    ctx.fillStyle='#f4f1ea'
+    ctx.font='bold '+Math.max(10,s*1.38)+'px monospace'
+    ctx.textAlign='center'
+    ctx.fillText('ceviche-mixto',cx,cy+s*6.6)
   }
 
-  new ResizeObserver(() => {
-    const ratio = matchMedia('(pointer:coarse)').matches ? 1 : Math.min(devicePixelRatio,1.5)
-    w = canvas.clientWidth
-    h = canvas.clientHeight
-    const cols = Math.max(1,Math.min(164,Math.ceil(w/8)))
-    edges = Array.from({length:cols+1},(_,i) => Math.pow(Math.abs(i/cols*2-1),1.6))
-    canvas.width = Math.round(w*ratio)
-    canvas.height = Math.round(h*ratio)
-    ctx.setTransform(ratio,0,0,ratio,0,0)
+  function resize() {
+    rect=canvas.getBoundingClientRect()
+    w=canvas.clientWidth
+    h=canvas.clientHeight
+    const portrait=w<=740 && innerHeight>550
+    const region=portrait ? Math.max(1,h-hero.querySelector('.identity')!.clientHeight) : h
+    cx=w*(portrait?.5:.724)
+    cy=region*.49
+    radius=Math.min(w*(portrait?.245:.138),region*.252)
+    cell=Math.min(9,Math.max(3,radius*.049))
+    const ratio=Math.min(devicePixelRatio,portrait?2:1.5)
+    canvas.width=Math.round(w*ratio)
+    canvas.height=Math.round(h*ratio)
+    ctx!.setTransform(ratio,0,0,ratio,0,0)
     draw(t)
-  }).observe(canvas)
-  for (const button of modes) button.addEventListener('click', () => {
-    mode = button.dataset.mode!
-    for (const option of modes) option.setAttribute('aria-pressed', String(option===button))
-    draw(t)
-  })
-
-  function ripple(e: PointerEvent) {
-    if (paused() || !w || (e.type==='pointermove' && !fine.matches)) return
-    const px=e.clientX, py=e.clientY-hero.getBoundingClientRect().top
-    const speed = Math.hypot(px-(dx+.5)*w,py-(dy+.5)*h) / Math.max(1,e.timeStamp-last)
-    last=e.timeStamp
-    dx=px/w-.5
-    dy=py/h-.5
-    if (e.type==='pointerdown' || (speed>.25 && t-emitted>.14)) {
-      emitted=t
-      if (rings.length===4) rings.shift()
-      rings.push({x:px,y:py,start:t,power:e.type==='pointerdown'?240:Math.min(210,60+speed*70)})
-    }
   }
-  hero.addEventListener('pointermove',ripple,{passive:true})
-  hero.addEventListener('pointerdown',ripple,{passive:true})
-  hero.addEventListener('pointerleave',()=>{dx=dy=0})
-  onMotionChange(()=>{
-    rings.length=0
-    dx=dy=x=y=0
-    draw(t)
+  const observer=new ResizeObserver(resize)
+  observer.observe(canvas)
+  observer.observe(hero.querySelector('.identity')!)
+  hero.addEventListener('pointermove',e=>{
+    if(paused() || !fine.matches) return
+    mx=e.clientX-rect.left
+    my=e.clientY-rect.top
+    hover=1
   })
+  hero.addEventListener('pointerleave',()=>{hover=0})
+  onMotionChange(()=>{hover=power=0;draw(t)})
   animate(canvas,time=>{
-    x+=(dx-x)*.09
-    y+=(dy-y)*.09
+    x+=(mx-x)*.12
+    y+=(my-y)*.12
+    power+=(hover-power)*.08
     draw(time)
   })
 }

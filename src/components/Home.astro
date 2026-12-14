@@ -1,93 +1,52 @@
 ---
 import { profile, type Language } from '../lib/site'
-import font from '@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url'
-import mono from '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2?url'
-import '../styles/global.css'
 import AsciiCanvas from './motion/AsciiCanvas.astro'
 import BootIntro from './motion/BootIntro.astro'
 import Icon from './Icon.astro'
 import Projects from './Projects.astro'
-import Footer from './Footer.astro'
-import Brand from './Brand.astro'
-import LanguageLinks from './LanguageLinks.astro'
+import Layout from './Layout.astro'
 import Career from './Career.astro'
 
 interface Props { lang: Language }
 const { lang } = Astro.props
 const es = lang === 'es'
-const cv = profile.cv[lang]
+const scenes = es ? ['Inicio','Proyectos','Trayectoria y contacto'] : ['Home','Projects','Experience and contact']
 ---
-<!doctype html>
-<html {lang}>
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0b0d12" />
-    <meta name="description" content={es
-      ? 'Giancarlo Larios, desarrollador de software en Chiclayo, Perú. Conoce GRADEO, mis proyectos, trayectoria y CV.'
-      : 'Giancarlo Larios, software developer in Chiclayo, Peru. Explore GRADEO, my projects, work experience and CV.'} />
-    <link rel="alternate" hreflang="es" href="/" />
-    <link rel="alternate" hreflang="en" href="/en" />
-    <title>{profile.name} · {profile.role[lang]}</title>
-    <link rel="icon" href="/images/brand/logo-ceviche.webp" />
-    <link rel="preload" as="font" type="font/woff2" href={font} crossorigin />
-    <link rel="preload" as="font" type="font/woff2" href={mono} crossorigin />
-  </head>
-  <body id="top">
-    <a class="skip" href="#main">{es ? 'Ir al contenido' : 'Skip to content'}</a>
-    <BootIntro />
-    <header>
-      <div class="wrap bar">
-        <Brand/>
-        <nav aria-label={es ? 'Principal' : 'Main'}>
-          <a href="#proyectos">{es ? 'Proyectos' : 'Projects'}</a>
-          <a href="#trayectoria">{es ? 'Trayectoria' : 'Experience'}</a>
-          <a href="#contacto">{es ? 'Contacto' : 'Contact'}</a>
-        </nav>
-        <div class="language">
-          <button data-motion type="button" aria-pressed="false" aria-label={es ? 'Pausar animaciones' : 'Pause animations'}>
-            <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-              <path class="pause" d="M4 3h3v10H4zm5 0h3v10H9z"/>
-              <path class="play" d="M4 2v12l10-6z"/>
-            </svg>
-          </button>
-          <LanguageLinks es={es}/>
+<Layout lang={lang} title={profile.role[lang]} description={es
+  ? 'Giancarlo Larios, desarrollador de software en Chiclayo, Perú. Conoce GRADEO, mis proyectos, trayectoria y CV.'
+  : 'Giancarlo Larios, software developer in Chiclayo, Peru. Explore GRADEO, my projects, work experience and CV.'}>
+  <BootIntro />
+  <main id="main" tabindex="-1">
+    <section class="scene hero" aria-labelledby="name">
+      <div class="wrap identity">
+        <h1 id="name" tabindex="-1">Giancarlo<br/>Larios<span class="period">.</span></h1>
+        <p class="role">{profile.role[lang]}</p>
+        <p class="place"><Icon name="pin" />{profile.location[lang]} <span>·</span> {profile.work[lang]}</p>
+        <div class="actions">
+          <a class="button primary" href="#proyectos">{es ? 'Explorar proyectos' : 'Explore projects'} <Icon name="down" /></a>
+          <a class="button" href={profile.viewer[lang]}>{es ? 'Ver CV' : 'View CV'} <Icon name="arrow" /></a>
         </div>
       </div>
-    </header>
-    <main id="main">
-      <section class="hero" aria-labelledby="name">
-        <div class="wrap stage">
-          <div class="identity">
-            <h1 id="name">Giancarlo Larios<span class="period">.</span></h1>
-            <p class="role">{profile.role[lang]}<span aria-hidden="true"></span></p>
-            <p class="place"><Icon name="pin" />{profile.location[lang]}<span>·</span>{profile.work[lang]}</p>
-            <div class="actions">
-              <a class="button primary" href="#proyectos">{es ? 'Ver proyectos' : 'View projects'} <Icon name="down" /></a>
-              <a class="button" href={cv} download={cv.split('/').pop()}>{es ? 'Descargar CV' : 'Download CV'} <Icon name="download" /></a>
-            </div>
-          </div>
-        </div>
-        <AsciiCanvas lang={lang} />
-      </section>
-      <Projects lang={lang} />
-      <Career lang={lang} />
-    </main>
-    <script>
-      import '../scripts/card25d'
-      import { fine, paused, onMotionChange } from '../scripts/motion'
-      for (const link of document.querySelectorAll<HTMLElement>('.actions a')) {
-        const reset = () => { link.style.translate = ''; link.style.removeProperty('--shine') }
-        link.addEventListener('pointermove', e => {
-          if (!fine.matches || paused()) return
-          const r = link.getBoundingClientRect()
-          link.style.translate = `${(e.clientX-r.left-r.width/2)*.06}px ${(e.clientY-r.top-r.height/2)*.12}px`
-          link.style.setProperty('--shine', (e.clientX-r.left)+'px')
-        })
-        link.addEventListener('pointerleave',reset)
-        onMotionChange(reset)
-      }
-    </script>
-    <Footer lang={lang} />
-  </body>
-</html>
+      <AsciiCanvas />
+    </section>
+    <Projects lang={lang} />
+    <Career lang={lang} />
+    <div class="interlude" aria-hidden="true" hidden>
+      {(es ? ['Sistemas en producción','Motores nativos','Ingeniería sin relleno'] :
+        ['Systems in production','Native engines','Engineering without filler']).map(word=><span>{word}</span>)}
+    </div>
+  </main>
+  <div class="wrap deck">
+    <nav aria-label={es?'Escenas':'Scenes'}>
+      {['top','proyectos','trayectoria'].map((id,i)=>
+        <a href={'#'+id} aria-label={scenes[i]} aria-current={i===0?'step':undefined}>0{i+1}</a>)}
+    </nav>
+    <div class="rule"></div>
+    <span role="status" class="now">{scenes[0]}</span>
+    <button data-step="-1" aria-label={es?'Anterior':'Previous'} disabled><Icon name="up"/></button>
+    <button data-step="1" aria-label={es?'Siguiente':'Next'}><Icon name="down"/></button>
+  </div>
+</Layout>
+<script>
+  import '../scripts/stageScenes'
+</script>

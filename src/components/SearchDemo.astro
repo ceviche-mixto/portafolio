@@ -10,6 +10,9 @@ const es = Astro.props.lang === 'es'
     <p id="hint">{es
       ? 'Escribe «Garsía» en lugar de «García». pg_trgm compara grupos de tres caracteres, incluso cuando hay errores.'
       : 'Type “Garsía” instead of “García”. pg_trgm compares groups of three characters, even with typos.'}</p>
+    <div class="choices">
+      {['Garsía','Ana García','Mariio'].map(q => <button data-example={q}>{q}</button>)}
+    </div>
   </div>
   <div>
     <div class="search-box">
@@ -45,6 +48,12 @@ const es = Astro.props.lang === 'es'
       results.append(row)
     }
   }
+  document.querySelectorAll<HTMLButtonElement>('[data-example]').forEach(button => {
+    button.addEventListener('click', () => {
+      input.value=button.dataset.example!
+      update()
+    })
+  })
   input.addEventListener('input', update)
   update()
 </script>

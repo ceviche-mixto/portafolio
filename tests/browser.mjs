@@ -45,7 +45,7 @@ try {
         await page.waitForTimeout(500)
         assert.equal(await page.locator('html').getAttribute('lang'), lang)
         assert.equal(await page.locator('.language [aria-current]').innerText(), lang.toUpperCase())
-        assert.equal(await page.locator('#proyectos article').count(), 5)
+        assert.equal(await page.locator('#proyectos article').count(), 6)
         const confidential = await page.locator('#onectrl, .job').evaluateAll(nodes =>
           nodes.filter(n => /OneCtrl/i.test(n.textContent)).map(n => n.innerHTML).join(' '))
         assert.doesNotMatch(confidential, /sql|\brls\b|filtro|consulta|repositorio privado|filter|quer(?:y|ies)|private repo/i)
@@ -69,7 +69,7 @@ try {
         assert.ok(ratio > 0 && ratio <= (mobile ? 1.01 : 1.51))
         const motion = page.locator('[data-motion]')
         assert.equal(await page.locator('.hero').evaluate(el => el.offsetHeight - innerHeight), 0)
-        assert.equal(await page.locator('#proyectos [data-tilt]').count(), 5)
+        assert.equal(await page.locator('#proyectos [data-tilt]').count(), 6)
         if (mobile || !full) {
           assert.ok(await page.locator('#proyectos .lift, [data-tilt]').evaluateAll(nodes =>
             nodes.every(n => getComputedStyle(n).transform === 'none')))
@@ -118,9 +118,9 @@ try {
           assert.equal(await canvas.evaluate((c,img)=>c.toDataURL()===img,frozen), true)
           await motion.click()
           if (width === 1440) {
-            const target = page.locator('#astra [data-tilt]')
+            const target = page.locator('#studio [data-tilt]')
             await target.hover({position: {x: 50, y: 50}})
-            await page.waitForFunction(() => document.querySelector('#astra [data-tilt]').style.transform.includes('rotateX'))
+            await page.waitForFunction(() => document.querySelector('#studio [data-tilt]').style.transform.includes('rotateX'))
             await page.waitForTimeout(200)
             const outside = await canvas.evaluate(c => c.style.transform)
             await page.waitForTimeout(200)
@@ -133,7 +133,7 @@ try {
           await input.fill('zzzz')
           assert.equal(await page.locator('.results p').count(), 0)
           await page.keyboard.press('Shift+Tab')
-          for (const selector of ['#gradeo a', '#query', '#astra', '.pair article', '.pair article', '#onectrl a']) {
+          for (const selector of ['[data-example="Mariio"]', '#query']) {
             assert.ok(await page.evaluate(sel => {
               const el = document.activeElement
               return el.matches(sel + ':focus-visible') && getComputedStyle(el).outlineColor === 'rgb(0, 240, 255)'

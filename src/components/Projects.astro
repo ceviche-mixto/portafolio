@@ -1,162 +1,126 @@
 ---
-import type { Language } from '../lib/site'
+import type {Language} from '../lib/site'
 import Icon from './Icon.astro'
+import Gallery from './Gallery.astro'
+import Studio from './Studio.astro'
+import Hud from './Hud.astro'
+import Chess from './Chess.astro'
 import SearchDemo from './SearchDemo.astro'
-interface Props { lang: Language }
-const { lang } = Astro.props
-const es = lang === 'es'
-const own = es ? 'Sistema propio' : 'Personal project'
-const visit = es ? 'Visitar' : 'Visit'
-const stats = [
-  ['919', es ? 'docentes' : 'instructors'],
-  ['84', es ? 'reseñas aprobadas' : 'approved reviews'],
-  ['24', es ? 'tablas protegidas' : 'protected tables'],
+interface Props {lang:Language}
+const {lang}=Astro.props
+const es=lang==='es'
+const own=es?'Sistema propio':'Personal project'
+const projects = [
+  {id:'gradeo',name:'GRADEO',type:es?'Producto propio en producción':'My product · Live in production',
+    url:'https://gradeo.vercel.app/',
+    intro:es?'Creé GRADEO y soy su único desarrollador. Los estudiantes pueden buscar docentes y comparar reseñas antes de elegir un curso.'
+      :'I created GRADEO and am its sole developer. Students can look up instructors and compare reviews before choosing a course.'},
+  {id:'studio',name:'Super Motion Studio',type:own,
+    intro:es?'Motor de video y motion graphics por código. Node.js dirige Chromium sin GPU y envía un cuadro RGBA a la vez a FFmpeg. Python mezcla el audio y verifica el resultado decodificado.'
+      :'A programmatic video and motion graphics engine. Node.js drives Chromium without a GPU and streams one RGBA frame at a time to FFmpeg. Python mixes audio and checks the decoded output.'},
+  {id:'a21',name:'Estudio A21 Arquitectura',type:es?'Desarrollo web para un estudio de arquitectura':'Website for an architecture studio',
+    url:'https://a21-arquitectura.vercel.app/',
+    intro:es?'Desarrollé una portada a pantalla completa y un catálogo de viviendas, comercios y consultorios. Cada obra se presenta a través de sus imágenes y su ficha de proyecto.'
+      :'I built a full-screen homepage and a catalogue of homes, commercial spaces and clinics. Each project pairs imagery with a detailed brief.'},
+  {id:'londres',name:'LONDRES',type:own,
+    intro:es?'Asistente de audio en tiempo real con HUD en PyQt6 y espejo móvil por WebSocket. Cambia el contexto para ver respuestas de ejemplo. El micrófono es opcional y solo alimenta el espectro en tu navegador.'
+      :'A real-time audio assistant with a PyQt6 HUD and a mobile mirror over WebSocket. Switch context to see sample answers. The optional microphone only feeds the spectrum in your browser.'},
+  {id:'cevichess',name:'ceviCHESS',type:own,
+    intro:es?'Motor de ajedrez en C++17 y Python con reconocimiento visual de tablero. Explora tres posiciones de la partida de la Ópera. Las evaluaciones se calcularon con ceviCHESS a profundidad 10.'
+      :'A C++17 and Python chess engine with visual board recognition. Explore three positions from the Opera Game. Evaluations were precomputed with ceviCHESS at depth 10.'},
+  {id:'onectrl',name:'OneCtrl',type:es?'Contribución técnica en equipo':'Technical team contribution',
+    url:'https://www.onectrl.es/',
+    intro:es?'OneCtrl reúne ventas, inventario y clientes en un solo lugar para que cada negocio pueda gestionar su operación diaria.'
+      :'OneCtrl brings sales, inventory and customers together so each business can manage its daily operations in one place.'}
 ]
+const stats = [['919',es?'docentes':'instructors'],['84',es?'reseñas aprobadas':'approved reviews'],['24',es?'tablas protegidas':'protected tables']]
 ---
 <section class="wrap section" id="proyectos" aria-labelledby="projects-title">
-  <h2 id="projects-title">{es ? 'Proyectos' : 'Projects'}<span class="count">[05]</span></h2>
-  <div class="catalog">
-    <article class="feature" id="gradeo">
-      <div class="split">
-        <div>
-          <h3>GRADEO</h3>
-          <p class="type">{es ? 'Producto propio en producción' : 'My product · Live in production'}</p>
-          <p>{es
-            ? 'Creé GRADEO y soy su único desarrollador. Los estudiantes pueden buscar docentes y comparar reseñas antes de elegir un curso.'
-            : 'I created GRADEO and am its sole developer. Students can look up instructors and compare reviews before choosing a course.'}</p>
-          <dl>
-            {stats.map(([value, label]) => (
-              <div><dt>{label}</dt><dd>{value}</dd></div>
-            ))}
-          </dl>
-          <a class="out" href="https://gradeo.vercel.app/">{visit} GRADEO <Icon name="arrow"/></a>
-        </div>
-        <div class="perspective">
-          <div data-tilt class="screen">
-            <img class="lift" src="/images/projects/gradeo-busqueda.png" width="1600" height="1000" loading="lazy"
-              alt={es ? 'Buscador de docentes de GRADEO con sugerencias por nombre' : 'GRADEO instructor search with name suggestions'} />
+  <h2 id="projects-title">{es?'Proyectos':'Projects'}<span class="count">[06]</span></h2>
+  {projects.map(({id,name,type,intro,url})=>(
+    <div class="project-plane" id={id}>
+      <article aria-labelledby={id+'-title'}>
+        <div class="split">
+          <div>
+            <h3 id={id+'-title'}>{name}</h3>
+            <p class="type">{type}</p>
+            <p>{intro}</p>
+            {id==='gradeo' && <dl>{stats.map(([n,label])=><div><dt>{label}</dt><dd>{n}</dd></div>)}</dl>}
+            {id==='studio' && <>
+              <p>{es?'El render de A21 produjo 450 cuadros únicos en 15 segundos con un pico de RAM de 650,2 MB.':'The A21 render produced 450 unique frames in 15 seconds. Peak memory use was 650.2 MB.'}</p>
+              <p class="spec">1080 × 1920 · 30 fps · H.264 · AAC</p>
+              <div class="film">{['00','03','07'].map(frame=><img src={`/images/projects/astra-${frame}.webp`} width="360" height="640" alt="" loading="lazy" />)}</div>
+            </>}
+            {id==='onectrl' && <p>{es?'Desarrollador e investigador de software en el equipo desde noviembre de 2026.'
+              :'Software developer and researcher on the team since November 2026.'}</p>}
+            {url && <a class="out" href={url}>{es?'Visitar':'Visit'} {name}<Icon name="arrow"/></a>}
+            {(id==='londres'||id==='cevichess') && <figure class="capture">
+              <img loading="lazy" width={id==='londres'?414:530} height={id==='londres'?760:850} alt=""
+                src={id==='londres'?'/images/projects/londres.webp':'/images/projects/cevi.webp'} />
+              <figcaption>{id==='londres'?(es?'Espejo móvil con datos de ejemplo':'Mobile mirror with example data'):(es?'Captura del análisis de la jugada 17':'Analysis screenshot for move 17')}</figcaption>
+            </figure>}
           </div>
+          {id==='gradeo' && <Gallery label="GRADEO" slides={[
+            {title:es?'Buscador':'Search',src:'gradeo-busqueda.png',alt:es?'Búsqueda de docentes por nombre':'Instructor name search'},
+            {title:'Ranking',src:'gradeo-ranking.webp',alt:es?'Ranking público de profesores':'Public instructor ranking'}
+          ]}/>}
+          {id==='studio' && <Studio lang={lang} />}
+          {id==='a21' && <Gallery label="A21" slides={[
+            {title:es?'Portada':'Homepage',src:'a21.webp',alt:es?'Portada del Centro Odontológico CB':'CB Dental Centre homepage'},
+            {title:es?'Catálogo':'Catalogue',src:'a21-catalog.webp',alt:es?'Selección de obras del estudio':'Selected work from the studio'}
+          ]}/>}
+          {id==='londres' && <Hud lang={lang}/>}
+          {id==='cevichess' && <Chess lang={lang}/>}
+          {id==='onectrl' && <Gallery label="OneCtrl" slides={[
+            {title:es?'Punto de venta':'Point of sale',src:'one-pos.webp',alt:es?'Ventas en tienda':'Shop sales',caption:es?'Registra la venta, cobra y revisa las existencias.':'Record a sale, take payment and check remaining stock.'},
+            {title:es?'Gimnasio':'Gym',src:'one-gym.webp',alt:es?'Gestión de socios':'Membership management',caption:es?'Asigna un plan, valida el acceso y avisa cuándo renovar.':'Assign a plan, check access and send a renewal reminder.'},
+            {title:es?'Restaurante':'Restaurant',src:'one-food.webp',alt:es?'Servicio de mesas':'Table service',caption:es?'Toma el pedido, coordina con cocina y cobra la cuenta.':'Take the order, coordinate with the kitchen and settle the bill.'}
+          ]}/>}
         </div>
-      </div>
-      <SearchDemo lang={lang} />
-    </article>
-
-    <article class="feature split" id="astra" tabindex="0" aria-labelledby="astra-title">
-      <div class="perspective">
-        <div data-tilt class="frames" aria-hidden="true">
-          {['00', '03', '07'].map(frame => (
-            <img class="lift" src={`/images/projects/astra-${frame}.webp`} width="360" height="640" alt="" loading="lazy" />
-          ))}
-        </div>
-      </div>
-      <div>
-        <h3 id="astra-title">astra-a21-native</h3>
-        <p class="type">{own}</p>
-        <p>{es
-          ? 'Motor de video y motion graphics por código. Node.js dirige Chromium sin GPU y envía un cuadro RGBA a la vez a FFmpeg. Python mezcla el audio y verifica el resultado decodificado.'
-          : 'A native engine for programmatic video and motion graphics. Node.js drives Chromium without a GPU and streams one RGBA frame at a time to FFmpeg. Python mixes the audio and checks the decoded output.'}</p>
-        <p>{es
-          ? 'El render de A21 produjo 450 cuadros únicos en un video de 15 segundos, con un pico de RAM de 650,2 MB.'
-          : 'The A21 render produced 450 unique frames in a 15-second video. Peak memory use was 650.2 MB.'}</p>
-        <p class="spec">1080 × 1920 · 30 fps · H.264 · AAC</p>
-      </div>
-    </article>
-
-    <div class="pair">
-      <div class="perspective">
-        <article data-tilt tabindex="0" aria-labelledby="londres-title">
-          <svg class="art lift wave" aria-hidden="true" viewBox="0 0 480 164">
-            <path d="M0 82h480" stroke="#32636b" stroke-dasharray="2 6"/>
-            {Array.from({ length: 89 }, (_, i) => {
-              const a = Math.sin(i / 4) * Math.cos(i / 8)
-              const amp = 3 + (1 - Math.abs(i-44)/44) * (18 + 58 * Math.abs(a)) * (0.7 + 0.3*Math.sin(i*2.7))
-              return <path d={`M${20 + i * 5} ${82-amp}v${2*amp}`} stroke="currentColor" stroke-width="2.5" />
-            })}
-            <path d="M315 20v124M310 20h10l-5 6z" stroke="#eca888" fill="#eca888" />
-          </svg>
-          <h3 id="londres-title">LONDRES</h3>
-          <p class="type">{own}</p>
-          <p>{es
-            ? 'Asistente de audio en tiempo real. Muestra la información en un HUD de escritorio y la replica en el móvil por WebSocket.'
-            : 'A real-time audio assistant. It displays information on a desktop HUD and mirrors it to a phone over WebSocket.'}</p>
-        </article>
-      </div>
-      <div class="perspective">
-        <article data-tilt tabindex="0" aria-labelledby="chess-title">
-          <svg class="art lift" viewBox="0 0 480 164" aria-hidden="true">
-            <defs>
-              <pattern id="squares" width="44" height="44" patternUnits="userSpaceOnUse">
-                <path d="M0 0h22v22H0zM22 22h22v22H22z" fill="#28304e" />
-              </pattern>
-            </defs>
-            <path d="M0 0h480v164H0z" fill="url(#squares)" />
-            <g transform="translate(174 16) scale(5.5)" fill="#eca888" stroke="#0b0d12" stroke-width=".6" stroke-linejoin="round">
-              <path d="M5 21v-3l4-4 3-5-3 1-3 3-3-2V9l4-5V1l4 2h4l4 3 2 5v10z"/>
-              <path d="M4 19h18v3H4zM9 6h1v1H9zM14 5l3 3 1 4v5" fill="none"/>
-            </g>
-            <path d="M164 44V16h28m96 0h28v28M164 120v28h28m96 0h28v-28" stroke="#00f0ff" stroke-width="2" fill="none" />
-          </svg>
-          <h3 id="chess-title">ceviCHESS</h3>
-          <p class="type">{own}</p>
-          <p>{es
-            ? 'Motor híbrido de ajedrez en C++17 y Python. El reconocimiento visual del tablero convierte la imagen de una partida en una posición que el motor puede analizar.'
-            : 'A hybrid chess engine built in C++17 and Python. Visual board recognition turns a game image into a position the engine can analyse.'}</p>
-        </article>
-      </div>
+        {id==='gradeo' && <SearchDemo lang={lang}/>}
+      </article>
     </div>
-
-    <article class="feature split" id="onectrl">
-      <div>
-        <h3>OneCtrl</h3>
-        <p class="type">{es ? 'Contribución técnica en equipo' : 'Technical team contribution'}</p>
-        <p>{es
-          ? 'OneCtrl reúne ventas, inventario y clientes en un solo lugar para que cada negocio pueda gestionar su operación diaria.'
-          : 'OneCtrl brings sales, inventory and customers together so each business can manage its daily operations in one place.'}</p>
-        <p>{es ? 'Desarrollador e investigador de software en el equipo desde noviembre de 2026.'
-          : 'Software developer and researcher on the team since November 2026.'}</p>
-        <a class="out" href="https://www.onectrl.es/">{visit} OneCtrl <Icon name="arrow"/></a>
-      </div>
-      <div class="perspective">
-        <div class="screen" data-tilt>
-          <img class="lift" src="/images/projects/onectrl-portada.png" width="1600" height="1000" alt={es ? 'Portada pública de OneCtrl' : 'OneCtrl public homepage'} loading="lazy" />
-        </div>
-      </div>
-    </article>
-  </div>
+  ))}
 </section>
-
+<script>
+  import '../scripts/scroll3d'
+</script>
 <style>
-  .count { font: 1rem/1 Plex, monospace; color: var(--color-hud); margin-left: 16px; vertical-align: super; letter-spacing: 0; }
-  .catalog, .pair { display: grid; gap: clamp(20px, 2vw, 32px); }
-  .catalog { grid-template-columns: 100%; }
-  .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  article { height: 100%; padding: clamp(22px, 3.4vw, 52px); }
-  .feature { border: 1px solid var(--color-line); border-radius: 16px; background: var(--color-panel); }
-  .split { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 6%; }
-  .split > * { min-width: 0; }
-  h3 { font-size: clamp(1.65rem, 3vw, 2.75rem); font-weight: 600; letter-spacing: -.04em; line-height: 1.1; }
-  p { margin-top: 15px; color: var(--color-muted); line-height: 1.6; font-size: clamp(1rem, 1.25vw, 1.125rem); }
-  .type, .spec { font: .875rem/1.6 Plex, monospace; color: var(--color-amber); margin-top: 10px; }
-  .spec { color: var(--color-hud); margin-top: 22px; }
-  .out { display: inline-flex; gap: 10px; align-items: center; color: var(--color-hud); min-height: 44px; font-weight: 600; margin-top: 16px; }
-  article:has(:focus-visible) { outline: 2px solid var(--color-hud); outline-offset: 4px; }
-  .out:is(:hover, :focus-visible) { color: var(--color-ivory); text-decoration: underline; }
-  dl { display: flex; gap: 8%; margin-top: 24px; }
-  dl div { display: flex; flex-direction: column-reverse; justify-content: start; }
-  dd { font-size: clamp(1.5rem, 2vw, 2rem); font-weight: 600; }
-  dt { font-size: .875rem; color: var(--color-muted); }
-  .screen, .frames { padding: 10px; }
-  .frames { display: flex; justify-content: space-between; }
-  .frames img { width: 32%; }
-  img { border-radius: 7px; }
-  .art { width: 100%; margin-bottom: 32px; background: #0e1221; border-radius: 8px; }
-  .wave { color: var(--color-hud); background: repeating-linear-gradient(90deg,#1f3045 0 1px,transparent 1px 30px),#0e1221; }
-  @media (max-width: 820px) {
-    .split, .pair { grid-template-columns: 100%; gap: 26px; }
-    #astra .perspective { order: 2; }
-    .screen, .frames { padding: 4px; }
-    .type, .spec { font-size: .81rem; }
-    dl { gap: 6%; }
-    dt { font-size: .79rem; }
+  .count { font: 1rem/1 Plex,monospace; color:var(--color-hud); margin-left:16px; vertical-align:super; letter-spacing:0; }
+  .project-plane { perspective:1400px; margin-top:clamp(28px,4vw,58px); }
+  article {
+    position:relative;
+    padding:clamp(20px,3.3vw,48px);
+    background:var(--color-panel);
+    border-radius:16px;
+    border:1px solid var(--color-line);
+    box-shadow:0 18px 30px -16px #0009;
+  }
+  article::before {
+    content:''; position:absolute; inset:-1px; pointer-events:none; border-radius:inherit;
+    border:1px solid #00f0ff70;
+    mask-image:linear-gradient(135deg,black,transparent 35%,transparent 75%,black);
+    opacity:var(--light,.8);
+  }
+  .split { display:grid; grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr); align-items:center; gap:5%; }
+  h3 { font-size:clamp(1.7rem,3.1vw,2.8rem); line-height:1.08; font-weight:600; letter-spacing:-.045em; text-wrap:balance; }
+  p { margin-top:15px; color:var(--color-muted); font-size:clamp(1rem,1.23vw,1.125rem); line-height:1.6; }
+  .type, .spec { color:var(--color-amber); font: .87rem/1.6 Plex,monospace; }
+  .spec { color:var(--color-hud); }
+  .out { display:inline-flex; align-items:center; gap:10px; font-weight:600; color:var(--color-hud); margin-top:14px; }
+  .out:hover { text-decoration:underline; color:var(--color-ivory); }
+  .out :global(svg) { flex-shrink:0; }
+  dl { display:flex; margin-top:20px; gap:7%; }
+  dl div { display:flex; flex-direction:column-reverse; justify-content:start; }
+  dd { font-size:1.6rem; font-weight:600; }
+  dt, figcaption { color:var(--color-muted); font-size:.84rem; }
+  .film, figure { display:flex; margin-top:20px; align-items:center; gap:10px; }
+  .film img { width:28%; max-width:98px; border-radius:5px; }
+  .capture img { width:44%; max-width:162px; border:1px solid var(--color-line); border-radius:8px; }
+  figcaption { max-width:16ch; }
+  @media(max-width:860px) {
+    .split { grid-template-columns:100%; gap:24px; }
+    .type, .spec { font-size:.8rem; }
+    dt {font-size:.78rem}
   }
 </style>

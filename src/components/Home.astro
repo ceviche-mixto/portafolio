@@ -1,0 +1,72 @@
+---
+import { profile, type Language } from '../lib/site'
+import font from '@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url'
+import mono from '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2?url'
+import '../styles/global.css'
+import AsciiCanvas from './motion/AsciiCanvas.astro'
+import LogoRunner from './motion/LogoRunner.astro'
+import Icon from './Icon.astro'
+
+interface Props { lang: Language }
+const { lang } = Astro.props
+const es = lang === 'es'
+---
+<!doctype html>
+<html {lang}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b0d12" />
+    <title>{profile.name} · {profile.role[lang]}</title>
+    <link rel="icon" href="/images/brand/logo-ceviche.webp" />
+    <link rel="preload" as="font" type="font/woff2" href={font} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={mono} crossorigin />
+  </head>
+  <body id="top">
+    <a class="skip" href="#main">{es ? 'Ir al contenido' : 'Skip to content'}</a>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="#top">
+          <svg width="40" height="32" viewBox="0 0 40 32" fill="currentColor" aria-hidden="true">
+            <path d="M0 6h5V2h16v6H7v16h9v-5h-5v-6h11v17H5v-4H0zM26 2h6v22h8v6H26z"/>
+          </svg>
+          ceviche-mixto
+        </a>
+        <nav aria-label={es ? 'Principal' : 'Main'}>
+          <a href="#proyectos">{es ? 'Proyectos' : 'Projects'}</a>
+          <a href={profile.github}>GitHub <Icon name="arrow" /></a>
+          <a href={profile.linkedin}>LinkedIn <Icon name="arrow" /></a>
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+      <section class="hero" aria-labelledby="name">
+        <div class="wrap stage">
+          <div class="identity">
+            <h1 id="name">Giancarlo<br />Larios<span class="period">.</span></h1>
+            <p class="role">{profile.role[lang]}<span aria-hidden="true"></span></p>
+            <p class="place"><Icon name="pin" />{profile.location[lang]}<span>·</span>{profile.work[lang]}</p>
+            <div class="actions">
+              <a class="button primary" href="#proyectos">{es ? 'Ver proyectos' : 'View projects'} <Icon name="down" /></a>
+              <a class="button" href={profile.cv[lang]} download>{es ? 'Descargar CV' : 'Download CV'} <Icon name="download" /></a>
+            </div>
+          </div>
+          <AsciiCanvas lang={lang} />
+        </div>
+        <LogoRunner lang={lang} />
+      </section>
+      <section class="wrap section" id="proyectos">
+        <h2>{es ? 'Proyectos' : 'Projects'}</h2>
+        <div class="perspective">
+          <article data-tilt class="flex items-center justify-between gap-6 p-6">
+            <a href="https://gradeo.vercel.app/" class="text-3xl font-bold">GRADEO</a>
+            <img class="lift w-1/2" src="/images/projects/gradeo-busqueda.png" width="1600" height="1000" loading="lazy" alt="GRADEO"/>
+          </article>
+        </div>
+      </section>
+    </main>
+    <script>
+      import '../scripts/card25d'
+    </script>
+  </body>
+</html>

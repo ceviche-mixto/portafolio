@@ -1,0 +1,34 @@
+import { fine, onMotionChange, paused } from './motion'
+
+for (const card of document.querySelectorAll<HTMLElement>('[data-tilt]')) {
+  let frame = 0
+  let x = 0, y = 0, tx = 0, ty = 0
+  let rect: DOMRect | undefined
+  function render() {
+    x += (tx - x) * 0.14
+    y += (ty - y) * 0.14
+    card.style.transform = `rotateX(${-y * 3}deg) rotateY(${x * 3}deg)`
+    card.style.setProperty('--x', (x + 1) * 50 + '%')
+    card.style.setProperty('--y', (y + 1) * 50 + '%')
+    frame = Math.abs(tx - x) + Math.abs(ty - y) > 0.001 ? requestAnimationFrame(render) : 0
+    if (!frame && !rect) card.style.transform = ''
+  }
+  card.addEventListener('pointermove', e => {
+    if (!fine.matches || paused()) return
+    rect ??= card.getBoundingClientRect()
+    tx = (e.clientX - rect.left) / rect.width * 2 - 1
+    ty = (e.clientY - rect.top) / rect.height * 2 - 1
+    if (!frame) frame = requestAnimationFrame(render)
+  })
+  card.addEventListener('pointerleave', () => {
+    rect = undefined
+    tx = ty = 0
+    if (!frame && (x || y)) frame = requestAnimationFrame(render)
+  })
+  onMotionChange(() => {
+    cancelAnimationFrame(frame)
+    rect = undefined
+    frame = tx = ty = x = y = 0
+    card.style.transform = ''
+  })
+}

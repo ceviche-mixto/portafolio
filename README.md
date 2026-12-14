@@ -4,6 +4,12 @@ Con Node 24.11 o posterior, ejecutar `npm ci` y `npm run dev`. Usar `npm run typ
 
 Con Chrome instalado y el preview en `http://127.0.0.1:4321`, ejecutar `npm test` en otra terminal. Playwright comprueba ambos idiomas con axe-core, detecta desplazamientos y desbordamientos, valida los PDF y comprueba las interacciones y el contenido de OneCtrl. Las capturas quedan en `.qa/`.
 
+## Rutas y navegación
+
+En `/` y `/en`, la rueda, las flechas verticales y los gestos recorren las tres escenas. Las flechas horizontales cambian de proyecto. El idioma conserva la selección. Las fichas con desplazamiento natural están en `/proyectos/[slug]` y `/en/projects/[slug]`. Los identificadores son `gradeo`, `onectrl`, `studio`, `a21`, `londres` y `cevichess`.
+
+Los visores `/cv` y `/en/cv` usan PDF.js únicamente en esas rutas. Ambos documentos originales son de una página tamaño carta. Si se reemplazan por documentos de varias páginas habrá que ampliar el visor y las pruebas.
+
 ## Fuentes de los proyectos
 
 - GRADEO replica localmente la similitud por trigramas con intersección sobre unión de conjuntos, umbral 0,1 y coincidencia literal parcial. Las tildes cuentan.

@@ -17,9 +17,10 @@ const scenes = es ? ['Inicio','Proyectos','Trayectoria y contacto'] : ['Home','P
   : 'Giancarlo Larios, software developer in Chiclayo, Peru. Explore GRADEO, my projects, work experience and CV.'}>
   <BootIntro />
   <main id="main" tabindex="-1">
+    <h1 class="sr-only">{es?'Portafolio de Giancarlo Larios':'Giancarlo Larios’ portfolio'}</h1>
     <section class="scene hero" aria-labelledby="name">
       <div class="wrap identity">
-        <h1 id="name" tabindex="-1">Giancarlo<br/>Larios<span class="period">.</span></h1>
+        <h2 id="name" tabindex="-1">Giancarlo<br/>Larios<span class="period">.</span></h2>
         <p class="role">{profile.role[lang]}</p>
         <p class="place"><Icon name="pin" />{profile.location[lang]} <span>·</span> {profile.work[lang]}</p>
         <div class="actions">
@@ -39,10 +40,10 @@ const scenes = es ? ['Inicio','Proyectos','Trayectoria y contacto'] : ['Home','P
   <div class="wrap deck">
     <nav aria-label={es?'Escenas':'Scenes'}>
       {['top','proyectos','trayectoria'].map((id,i)=>
-        <a href={'#'+id} aria-label={scenes[i]} aria-current={i===0?'step':undefined}>0{i+1}</a>)}
+        <a href={'#'+id} aria-label={'0'+(i+1)+' '+scenes[i]} data-name={scenes[i]} aria-current={i===0?'step':undefined}>0{i+1}</a>)}
     </nav>
-    <div class="rule"></div>
     <span role="status" class="now">{scenes[0]}</span>
+    <div class="rule"></div>
     <button data-step="-1" aria-label={es?'Anterior':'Previous'} disabled><Icon name="up"/></button>
     <button data-step="1" aria-label={es?'Siguiente':'Next'}><Icon name="down"/></button>
   </div>

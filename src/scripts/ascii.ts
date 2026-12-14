@@ -38,10 +38,32 @@ export function ascii(canvas: HTMLCanvasElement) {
   let w=0,h=0,cx=0,cy=0,radius=0,cell=0,t=0
   let mx=0,my=0,x=0,y=0,power=0,hover=0
   let rect:DOMRect
+  let ratio=1, left=0, top=0
+  let frame:ImageData, pixels:Uint32Array
+  let sprites:{offsets:number[],colors:number[]}[]=[]
+  function prepareSprites() {
+    const width=Math.max(3,Math.round(cell*ratio)), height=Math.round(width*1.5)
+    const stamp=document.createElement('canvas')
+    stamp.width=width
+    stamp.height=height
+    const brush=stamp.getContext('2d',{willReadFrequently:true})!
+    sprites=inks.map((_,ink)=>{
+      brush.clearRect(0,0,width,height)
+      brush.drawImage(atlas,(ink+2)*16,ink*24,16,24,0,0,width,height)
+      const data=new Uint32Array(brush.getImageData(0,0,width,height).data.buffer)
+      const offsets:number[]=[],colors:number[]=[]
+      for(let i=0;i<data.length;i++) {
+        if(data[i]>>>24 < 24) continue
+        offsets.push(Math.floor(i/width)*frame.width+i%width)
+        colors.push(data[i])
+      }
+      return {offsets,colors}
+    })
+  }
   function draw(time:number) {
     if (!ctx || !radius) return
     t=time
-    ctx.clearRect(0,0,w,h)
+    pixels.fill(0)
     const a=.56+t*.29+power*(x-cx)/radius
     const b=.48+t*.19+power*(y-cy)/radius
     const c=.24+t*.23
@@ -54,7 +76,7 @@ export function ascii(canvas: HTMLCanvasElement) {
       const scale=3.9/(4.6-ww*.86-depth*.62)
       return {x:(xx*cc+zz*sc)*scale,y:yy*scale,z:depth+ww*.4}
     }
-    function plot(px:number,py:number,light:number,size=cell) {
+    function plot(px:number,py:number,light:number) {
       const dx=px-x,dy=py-y
       const d2=(dx*dx+dy*dy)/(radius*radius)
       if(power>.01 && d2<.75) {
@@ -65,19 +87,20 @@ export function ascii(canvas: HTMLCanvasElement) {
         light+=wave*3
       }
       const ink=Math.min(7,Math.max(0,light|0))
-      const glyph=Math.min(9,Math.max(1,2+light|0))
-      ctx!.drawImage(atlas,glyph*16,ink*24,16,24,px,py,size,size*1.5)
+      const col=Math.round(px*ratio)-left, row=Math.round(py*ratio)-top
+      if(col<0 || col>=frame.width-16 || row<0 || row>=frame.height-24) return
+      const base=row*frame.width+col
+      const {offsets,colors}=sprites[ink]
+      for(let i=0;i<offsets.length;i++) pixels[base+offsets[i]]=colors[i]
     }
 
     // Cada fila se proyecta a distinta profundidad. La zona central queda libre para el nombre.
-    ctx.globalAlpha=.55
     for(let i=0;i<220;i++) {
       const px=cx+radius*((i*1.237)%5-2.5)
       const py=cy+radius*((i*i*.0173)%4.4-2.2)
       plot(px,py+7*sin(t+i),1+sin(t*.8+i)*1.8)
     }
     const unit=radius*.84
-    ctx.globalAlpha=.93
     for (const p of torus) {
       const point=project(p)
       plot(cx+point.x*unit,cy+point.y*unit,2.55+point.z*2+1.25*p[2])
@@ -101,7 +124,7 @@ export function ascii(canvas: HTMLCanvasElement) {
     wire(cube,cx,cy,radius*.77)
     wire(octa,cx+radius*1.4,cy-radius*(1.02+.12*sin(t)),radius*.28)
     wire(octa,cx-radius*1.32,cy+radius*(1.15+.1*cos(t)),radius*.2)
-    ctx.globalAlpha=1
+    ctx.putImageData(frame,left,top)
     const s=Math.max(4,radius*.047)
     const shade=ctx.createRadialGradient(cx,cy,0,cx,cy,s*12)
     shade.addColorStop(0,'#0b0d12')
@@ -130,10 +153,17 @@ export function ascii(canvas: HTMLCanvasElement) {
     cy=region*.49
     radius=Math.min(w*(portrait?.245:.138),region*.252)
     cell=Math.min(9,Math.max(3,radius*.049))
-    const ratio=Math.min(devicePixelRatio,portrait?2:1.5)
+    ratio=Math.min(devicePixelRatio,portrait?2:1.5)
     canvas.width=Math.round(w*ratio)
     canvas.height=Math.round(h*ratio)
     ctx!.setTransform(ratio,0,0,ratio,0,0)
+    // Un único búfer limitado al volumen visible evita miles de llamadas al lienzo por cuadro.
+    const edge=Math.ceil(radius*4.6*ratio)
+    left=Math.round(cx*ratio-edge/2)
+    top=Math.round(cy*ratio-edge/2)
+    frame=ctx!.createImageData(edge,edge)
+    pixels=new Uint32Array(frame.data.buffer)
+    prepareSprites()
     draw(t)
   }
   const observer=new ResizeObserver(resize)

@@ -51,7 +51,7 @@ function show(position: number, focus = false, initial = false, contact = false)
   projects.forEach((node,i)=>node.inert = i!==project)
   select(steps,scene)
   select(tabs,project)
-  now.textContent = scene===1 ? '0'+(project+1)+' / 0'+projects.length : steps[scene].ariaLabel
+  now.textContent = scene===1 ? '0'+(project+1)+' / 0'+projects.length : steps[scene].dataset.name!
   arrows[0].disabled = position === 0
   arrows[1].disabled = position === end
   const hash = contact ? '#contacto' : scene===1 ? tabs[project].hash : steps[scene].hash
@@ -121,6 +121,7 @@ window.addEventListener('wheel',e=>{
 
 let start: Touch | undefined
 window.addEventListener('touchstart',e=>{start=e.touches.length===1 ? e.touches[0] : undefined},{passive:true})
+window.addEventListener('touchcancel',()=>{start=undefined})
 window.addEventListener('touchend',e=>{
   if (!start) return
   const dx=start.clientX-e.changedTouches[0].clientX

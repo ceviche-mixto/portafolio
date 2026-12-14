@@ -57,7 +57,7 @@ nav a {gap:6px;font-weight:500;}
 .identity {pointer-events:none}
 .identity a {pointer-events:auto}
 h1,h2 {font-weight:650;letter-spacing:-.04em;line-height:1.04;text-wrap:balance;}
-h1 { font-size:clamp(3rem,min(7.25vw,13dvh),6rem);line-height:.94;}
+#name { font-size:clamp(3rem,min(7.25vw,13dvh),6rem);line-height:.94;}
 h2 { font-size:clamp(2.1rem,4vw,3.6rem); }
 .period,.place svg {color:var(--color-amber)}
 .role {margin-top:clamp(15px,3dvh,28px);font-size:clamp(1.3rem,2.2vw,2rem);letter-spacing:-.03em;font-weight:500;}
@@ -81,7 +81,7 @@ h2 { font-size:clamp(2.1rem,4vw,3.6rem); }
 .deck button {border-radius:50%;border:1px solid #627083;}
 .deck button:disabled {opacity:.4;cursor:default;}
 .deck button:enabled:hover {color:var(--color-hud);border-color:currentColor}
-.now {font-variant-numeric:tabular-nums;}
+.now {font-variant-numeric:tabular-nums;width:23ch;}
 .interlude {justify-content:center;align-content:center;gap:1.2dvh;pointer-events:none;z-index:2;}
 .interlude[hidden] {display:none}
 .interlude span {font-size:min(6.8vw,10vh,5.8rem);font-weight:600;line-height:1.07;letter-spacing:-.04em;}
@@ -126,7 +126,7 @@ h2 { font-size:clamp(2.1rem,4vw,3.6rem); }
 }
 @media(max-width:740px) and (min-height:551px) {
   .identity {text-align:center;align-self:end;padding-bottom:2dvh;}
-  h1 {font-size:min(14.8vw,8.3dvh);}
+  #name {font-size:min(14.8vw,8.3dvh);}
   .role {margin-top:12px;font-size:clamp(1.18rem,5.6vw,1.6rem);}
   .place {margin-top:3px;font-size:clamp(.8rem,3.66vw,1rem);}
   .actions {margin-top:2.6dvh;}
@@ -136,7 +136,7 @@ h2 { font-size:clamp(2.1rem,4vw,3.6rem); }
   :root {--head:48px;--foot:48px;}
   .bar {flex-wrap:nowrap;}
   header nav {display:none;}
-  h1 {font-size:min(7vw,13dvh)}
+  #name {font-size:min(7vw,13dvh)}
   .role,.place,.actions {margin-top:5px}
   .role {font-size:1.125rem}
   .place {font-size:.82rem}

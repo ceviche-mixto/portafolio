@@ -27,15 +27,15 @@ const list = projects(lang)
             {images.map((src,j)=>!(video && j===0) && <img hidden={j!==0} class="lift skeleton" width="1440" height="900"
               src={'/images/projects/'+src} loading="lazy" alt={name+' · '+(j+1)} />)}
           </div>
-          {images.length>1 && <button class="swap" aria-label={es?'Cambiar captura':'Change screenshot'}>
-            <span>1 / {images.length}</span><Icon name="right"/>
+          {images.length>1 && <button class="swap">
+            <span>1 / {images.length}</span><span class="sr-only">{es?'Cambiar captura':'Change screenshot'}</span><Icon name="right"/>
           </button>}
         </div>
       </article>
     ))}
     <nav class="index" aria-label={es?'Elegir proyecto':'Select project'}>
-      {list.map(({name,id,images},i)=><a href={'#'+id} aria-label={name} data-preview={'/images/projects/'+images[0]}>
-        <span>0{i+1}</span><b>{name}</b>
+      {list.map(({name,id,images},i)=><a href={'#'+id} data-preview={'/images/projects/'+images[0]}>
+        <span>0{i+1}</span> <b>{name}</b>
       </a>)}
     </nav>
   </div>
@@ -78,7 +78,7 @@ const list = projects(lang)
   .index span { font:.82rem Plex,monospace; }
   b { font-size:clamp(.875rem,1.14vw,1.1rem); font-weight:500; }
   @media(max-width:1100px) {
-    b {display:none}
+    b {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
     .index {justify-content:center; gap:4px;}
     .index a {justify-content:center;}
   }

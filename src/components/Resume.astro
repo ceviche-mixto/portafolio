@@ -1,0 +1,91 @@
+---
+import Layout from './Layout.astro'
+import Icon from './Icon.astro'
+import {profile,type Language} from '../lib/site'
+
+interface Props {lang:Language}
+const {lang}=Astro.props
+const es=lang==='es'
+const title=es?'Currículum':'Résumé'
+const summary=es
+  ? 'Soy desarrollador full stack y estudiante de Ingeniería de Sistemas de Información en Chiclayo. Trabajo con TypeScript, React, Next.js y PostgreSQL.'
+  : 'I’m a full-stack developer and Information Systems Engineering student in Chiclayo. I work with TypeScript, React, Next.js and PostgreSQL.'
+---
+<Layout {lang} {title} description={summary} paths={profile.viewer}>
+  <main id="main" class="wrap">
+    <section aria-labelledby="title">
+      <h1 id="title">{title}<span class="period">.</span></h1>
+      <h2>{profile.name}</h2>
+      <p>{summary}</p>
+      <p>{es
+        ? 'Creé GRADEO para ayudar a estudiantes universitarios a organizar su ciclo. En OneCtrl desarrollo e investigo soluciones para la gestión de negocios.'
+        : 'I built GRADEO to help university students manage their semester. At OneCtrl I develop and research software for business operations.'}</p>
+      <a class="button primary" download href={profile.cv[lang]}>{es?'Descargar CV en PDF':'Download CV as PDF'}<Icon name="download"/></a>
+    </section>
+    <section aria-label={es?'Vista previa del PDF':'PDF preview'}>
+      <div class="tools">
+        <span>PDF · {lang.toUpperCase()}</span>
+        <button aria-controls="document" aria-pressed="false" disabled
+          data-fit={es?'Ajustar':'Fit page'} data-zoom={es?'Ampliar':'Zoom in'}>{es?'Ampliar':'Zoom in'}</button>
+      </div>
+      <div class="paper skeleton" id="document" aria-busy="true" tabindex="0" role="region" aria-label={title}>
+        <canvas width="1530" height="1980" aria-hidden="true"></canvas>
+        <div class="sr-only" data-transcript></div>
+        <p role="alert" hidden>{es?'No se pudo mostrar la vista previa. Puedes descargar el PDF.':'Preview unavailable. You can still download the PDF.'}</p>
+      </div>
+    </section>
+  </main>
+</Layout>
+<script>
+  import {getDocument,GlobalWorkerOptions} from 'pdfjs-dist'
+  import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+  GlobalWorkerOptions.workerSrc=worker
+  const paper=document.querySelector<HTMLElement>('.paper')!
+  const button=document.querySelector<HTMLButtonElement>('.tools button')!
+  const pdf=document.querySelector<HTMLAnchorElement>('a[download]')!
+  async function preview() {
+    try {
+      const file=await getDocument({url:pdf.href}).promise
+      const page=await file.getPage(1)
+      const canvas=paper.querySelector('canvas')!
+      const viewport=page.getViewport({scale:2.5})
+      await page.render({canvas,viewport}).promise
+      const text=await page.getTextContent()
+      paper.querySelector('[data-transcript]')!.textContent=text.items.map(item=>'str' in item?item.str:'').join(' ')
+      button.disabled=false
+    } catch {
+      paper.querySelector('canvas')!.hidden=true
+      paper.querySelector('p')!.hidden=false
+    } finally {
+      paper.classList.remove('skeleton')
+      paper.setAttribute('aria-busy','false')
+    }
+  }
+  button.addEventListener('click',()=>{
+    const zoom=paper.classList.toggle('zoom')
+    button.setAttribute('aria-pressed',String(zoom))
+    button.textContent=(zoom?button.dataset.fit:button.dataset.zoom)!
+    paper.scrollTo(0,0)
+  })
+  preview()
+</script>
+<style>
+  main {display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.2fr);align-items:start;gap:8%;padding-block:clamp(26px,4vw,60px)}
+  h1 {font-size:clamp(2.5rem,5.2vw,5rem)}
+  h2 {margin-top:28px;color:var(--color-amber);font-size:1.45rem;letter-spacing:-.025em}
+  p {margin-top:16px;color:var(--color-muted);font-size:1.1rem;line-height:1.6;max-width:52ch}
+  a {margin-top:26px;display:inline-flex}
+  .tools {display:flex;justify-content:space-between;align-items:center;font:1rem Plex,monospace;margin-bottom:8px;}
+  button {color:var(--color-hud);font:600 1rem Space,sans-serif;}
+  button:hover {text-decoration:underline}
+  button:disabled {color:var(--color-muted);cursor:wait}
+  .paper {position:relative;width:100%;aspect-ratio:612/792;overflow:auto;overscroll-behavior:contain;}
+  canvas {width:100%;max-width:none;}
+  .zoom canvas {width:max(155%,830px)}
+  @media(max-width:860px) {
+    main {grid-template-columns:100%;gap:28px}
+    h2 {margin-top:18px}
+    p {font-size:1rem;margin-top:12px}
+    a {margin-top:18px}
+  }
+</style>

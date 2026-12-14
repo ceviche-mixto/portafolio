@@ -1,0 +1,110 @@
+---
+import type {Language} from '../lib/site'
+import {projects,projectPath} from '../lib/projects'
+import Icon from './Icon.astro'
+interface Props { lang: Language }
+const {lang} = Astro.props
+const es = lang==='es'
+const list = projects(lang)
+---
+<section class="scene" aria-label={es?'Proyectos':'Projects'} inert>
+  <div class="wrap showcase">
+    {list.map(({id,name,type,summary,images,video},i)=>(
+      <article data-project={id} aria-labelledby={id+'-title'} inert={i!==0}>
+        <div class="copy">
+          <h2 id={id+'-title'} tabindex="-1"><a href={projectPath(lang,id)} data-preview={'/images/projects/'+(images[1]??images[0])}>{name}</a></h2>
+          <p class="type">{type}</p>
+          <p class="summary">{summary}</p>
+          <div class="actions">
+          <a class="button primary" href={projectPath(lang,id)}>{es?'Ver proyecto':'View project'} <Icon name="arrow"/></a>
+          <a class="button" href={projectPath(lang,id)+'#demo'}>{es?'Probar demo':'Try demo'}</a>
+          </div>
+        </div>
+        <div class="perspective">
+          <div data-tilt class="exhibit">
+            {video && <video class="skeleton" data-src={'/images/projects/'+video} poster={'/images/projects/'+images[0]}
+              autoplay muted loop playsinline controls preload="none" aria-label={name} width="640" height="400"></video>}
+            {images.map((src,j)=>!(video && j===0) && <img hidden={j!==0} class="lift skeleton" width="1440" height="900"
+              src={'/images/projects/'+src} loading="lazy" alt={name+' · '+(j+1)} />)}
+          </div>
+          {images.length>1 && <button class="swap">
+            <span>1 / {images.length}</span><span class="sr-only">{es?'Cambiar captura':'Change screenshot'}</span><Icon name="right"/>
+          </button>}
+        </div>
+      </article>
+    ))}
+    <nav class="index" aria-label={es?'Elegir proyecto':'Select project'}>
+      {list.map(({name,id,images},i)=><a href={'#'+id} data-preview={'/images/projects/'+images[0]}>
+        <span>0{i+1}</span> <b>{name}</b>
+      </a>)}
+    </nav>
+  </div>
+</section>
+<script>
+  for (const button of document.querySelectorAll('.swap')) {
+    const slides = button.parentElement!.querySelectorAll<HTMLImageElement|HTMLVideoElement>('img,video')
+    let slide = 0
+    button.addEventListener('click',()=>{
+      slides[slide].hidden = true
+      slide = (slide+1)%slides.length
+      slides[slide].hidden = false
+      button.querySelector('span')!.textContent = (slide+1)+' / '+slides.length
+    })
+  }
+</script>
+<style>
+  .showcase { display:grid; grid-template-rows:minmax(0,1fr) auto; height:100%; perspective:1400px; }
+  article { grid-area:1/1; display:grid; grid-template-columns: minmax(0, .85fr) minmax(0,1.2fr); gap:5%; align-items:center; }
+  article[inert] { visibility:hidden; }
+  .copy { justify-self:start; }
+  h2 { font-size:clamp(2rem,5vw,5.4rem); line-height:1; }
+  h2 a:hover { color:var(--color-hud); }
+  p { font-size:clamp(1rem,1.35vw,1.25rem); max-width:40ch; color:var(--color-muted); }
+  .type { color:var(--color-amber); font-size:1rem; margin:16px 0; }
+  .actions { margin-top:clamp(14px,3.6vh,36px); flex-wrap:wrap; }
+  .button { display:inline-flex; }
+  @media(max-width:1050px) { .button { padding:0 10px;gap:6px;font-size:.86rem } .actions {gap:7px} }
+  .perspective { position:relative; min-width:0; }
+  .exhibit { height:min(50dvh,33vw); display:grid; place-items:center; background:none; border:none; }
+  img,video { width:100%; height:100%; object-fit:contain; min-height:0; border-radius:7px; }
+  video { width:auto;max-width:100%; }
+  [data-project="studio"] video {aspect-ratio:9/16;}
+  [data-project="cevichess"] video {aspect-ratio:1;}
+  .swap { display:flex; gap:12px; align-items:center; justify-content:center; margin:4px auto 0; padding-inline:12px; font:.86rem Plex,monospace; }
+  .swap:hover, .index a:hover, .index [aria-current] {color:var(--color-hud);}
+  .index { grid-area:2/1; gap:0; justify-content:space-between; margin-bottom:2vh; }
+  .index a { color:var(--color-muted); border-top:2px solid var(--color-line); padding:12px 4px; }
+  .index [aria-current] {border-color:currentColor}
+  .index span { font:.82rem Plex,monospace; }
+  b { font-size:clamp(.875rem,1.14vw,1.1rem); font-weight:500; }
+  @media(max-width:1100px) {
+    b {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+    .index {justify-content:center; gap:4px;}
+    .index a {justify-content:center;}
+  }
+  @media(max-width:740px) and (min-height:551px) {
+    article { grid-template-columns:100%; gap:0; align-content:center; }
+    .perspective {grid-row:1}
+    .exhibit {height:min(25dvh,48vw)}
+    .copy { text-align:center; justify-self:center; }
+    h2 {font-size:clamp(1.75rem,8vw,2.4rem);text-wrap:balance}
+    .type {font-size:.88rem;margin:8px 0}
+    p {font-size:.94rem}
+    .actions {margin-top:12px}
+    .index {margin-bottom:0}
+    @media(max-height:710px) {
+      .summary {display:none}
+      .type {margin:4px 0}
+      .actions {margin-top:6px}
+      .exhibit {height:min(21dvh,40vw)}
+    }
+  }
+  @media(max-height:550px) {
+    .summary,.index {display:none}
+    .exhibit {height:42dvh}
+    .type {font-size:.83rem; margin:6px 0}
+    .actions {margin-top:4px}
+    .button { min-height:44px; font-size:.8rem;padding:0 6px; }
+    h2 {font-size:min(4.6vw,9vh)}
+  }
+</style>

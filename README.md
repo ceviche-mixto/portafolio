@@ -1,162 +1,21 @@
-# Giancarlo Larios — Portafolio
+# Portafolio v3
 
-Portafolio bilingüe (español / inglés) de **Giancarlo Larios**, desarrollador de software.
+Con Node 24.11 o posterior, ejecutar `npm ci` y `npm run dev`. Usar `npm run typecheck`, `node tests/trigram.mjs` y `npm run build` antes de probar el sitio estático con `npm run preview`. Vercel publica `dist/`.
 
-Presenta tres sistemas: **GRADEO** (reseñas anónimas de profesores con cola de moderación, en producción), **OneCtrl** (SaaS multi-negocio de un equipo, en producción, donde contribuyo como desarrollador e investigador de software) y **FARMAPLUS** (punto de venta farmacéutico con trazabilidad por lote, como demo técnica).
+Con Chrome instalado y el preview en `http://127.0.0.1:4321`, ejecutar `npm test` en otra terminal. Playwright comprueba ambos idiomas con axe-core, detecta desplazamientos y desbordamientos, valida los PDF y comprueba las interacciones y el contenido de OneCtrl. Las capturas quedan en `.qa/`.
 
----
+## Rutas y navegación
 
-## Stack
+En `/` y `/en`, la rueda, las flechas verticales y los gestos recorren las tres escenas. Las flechas horizontales cambian de proyecto. El idioma conserva la selección. Las fichas con desplazamiento natural están en `/proyectos/[slug]` y `/en/projects/[slug]`. Los identificadores son `gradeo`, `onectrl`, `studio`, `a21`, `londres` y `cevichess`.
 
-| Capa | Tecnología |
-|---|---|
-| Framework | Next.js 16.4 (App Router, Turbopack, rutas estáticas) |
-| Lenguaje | TypeScript |
-| Estilos | Tailwind CSS 4 con tokens editoriales |
-| Componentes | Server Components + islas de cliente mínimas |
-| Animación | Solo CSS (`animation-timeline` con `@supports`), sin JS de motion |
-| Datos | Supabase / PostgreSQL 17, leído desde el servidor |
+Los visores `/cv` y `/en/cv` usan PDF.js únicamente en esas rutas. Ambos documentos originales son de una página tamaño carta. Si se reemplazan por documentos de varias páginas habrá que ampliar el visor y las pruebas.
 
-## Puesta en marcha
+## Fuentes de los proyectos
 
-```bash
-git clone https://github.com/ceviche-mixto/portafolio.git
-cd portafolio
-npm install
-cp .env.example .env.local   # rellena los valores
-npm run dev
-```
-
-Abre <http://localhost:3000> (español) o <http://localhost:3000/en> (inglés). Cada caso vive en `/proyectos/<slug>` y `/en/projects/<slug>`.
-
-### Variables de entorno
-
-Todas opcionales para arrancar: sin ellas el sitio funciona igual y las métricas
-vivas muestran un estado de reserva en lugar de fallar.
-
-El CV español aprobado se conserva sin modificaciones. Cada idioma enlaza su PDF:
-español o su traducción inglesa de una página. Ambos permiten verlo en otra
-pestaña, sin descarga forzada, o descargarlo. Los PDFs se revalidan para evitar
-versiones antiguas en caché tras una publicación.
-
-| Variable | Para qué |
-|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Proyecto de Supabase de GRADEO |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Clave anónima (pública por diseño; las tablas tienen RLS) |
-| `NEXT_PUBLIC_SITE_URL` | Dominio canónico, para `metadataBase`, sitemap e imágenes OG |
-
-### Órdenes
-
-| Orden | Qué hace |
-|---|---|
-| `npm run dev` | Servidor de desarrollo |
-| `npm run build` | Build de producción |
-| `npm run lint` | ESLint |
-| `npm run typecheck` | TypeScript sin emitir |
-| `npm run test` | Vitest: integridad del CV, estados, accesibilidad estructural y seguridad |
-| `npm run check` | Lint + tipos + pruebas + build |
-
----
-
-## Decisiones que vale la pena conocer
-
-Si vienes a leer el código, estos son los puntos donde hay algo que explicar.
-
-**El idioma está en la URL.** `/` es español y `/en` inglés. Cada idioma tiene
-su root layout en un grupo de rutas (`app/(es)`, `app/(en)`) que comparte
-`RootDocument`, así que `<html lang>`, canonical y `hreflang` salen correctos del
-HTML prerenderizado. `app/global-not-found.tsx` cubre las URLs inexistentes.
-
-**El diccionario no viaja al navegador.** `src/lib/i18n.ts` lleva
-`import 'server-only'`: las secciones son Server Components que leen su idioma, y
-las islas de cliente (barra, idioma, copiar correo)
-reciben por props sólo las cadenas que usan.
-
-**El español es la fuente de la forma de las traducciones.** En `src/lib/i18n.ts`
-el tipo se deriva del objeto español y el inglés se declara con ese tipo: si
-añades una clave en uno y la olvidas en el otro, falla el build en lugar de
-renderizar `undefined`.
-
-**Los casos son una colección tipada.** `src/content/projects` define cada
-proyecto con textos ES/EN obligatorios, capturas, pasos de arquitectura,
-decisiones (qué garantizar, qué elegí, qué coste, cómo lo comprobé) y evidencia
-fechada. Las páginas `[slug]` se generan con `generateStaticParams` y
-`dynamicParams = false`: un slug desconocido es un 404.
-
-**Las cifras llevan fecha.** La evidencia de cada caso indica cuándo y dónde se
-consultó. La página de GRADEO añade una lectura viva (ISR cada cinco minutos)
-desde `src/lib/gradeo-stats.ts`, que usa `unstable_cache`: la consulta no usa
-`fetch` y su entrada debe sobrevivir a un despliegue, y `'use cache'` exigiría
-activar `cacheComponents` en todo el sitio. Sin respuesta muestra «no
-disponible», que es distinto de cero.
-
-**Las capturas no muestran datos personales.** Las de GRADEO se tomaron en
-producción con los nombres de docentes y el texto de las reseñas sustituidos.
-FARMAPLUS se representa con un esquema de su interfaz con datos ficticios.
-
-**Datos estructurados y tarjetas.** Cada página publica JSON-LD (`Person` y una
-entidad por proyecto, en `src/lib/structured-data.ts`). La imagen Open Graph de
-la portada se genera en build con Geist (`src/assets/fonts`, licencia OFL) y la
-paleta editorial; cada caso usa su captura. El sitemap lista las 8 URLs con
-fechas de revisión del contenido, no del build.
-
-**CSP estática.** La política vive en `next.config.ts`, sin nonce por petición,
-que obligaría a renderizar cada página por petición. Next inserta scripts inline
-con los datos de RSC que los hashes SRI no cubren, así que `script-src` admite
-inline, pero sólo desde el propio origen y sin `unsafe-eval`.
-
-**Solicitar código no concede acceso ni envía mensajes.** Abre un desplegable
-nativo con el correo visible, copia con confirmación y recuperación de errores,
-y un enlace opcional para redactar un correo con proyecto y asunto preparados.
-Los repositorios privados no se publican automáticamente.
-
-**El movimiento es solo CSS.** La entrada de la guía cobalto, el zoom de las
-tarjetas y la barra de progreso corren en el compositor, sin JavaScript de
-motion en el bundle (lo vigila `tests/motion.test.ts`). Todo el contenido
-llega visible en el HTML.
-
-**Todo respeta `prefers-reduced-motion` del sistema.** No hay un control propio:
-nada se mueve solo más de 5 s (WCAG 2.2.2) y la preferencia del sistema cubre
-el movimiento ligado a la interacción (WCAG 2.3.3, técnica C39).
-
----
-
-## Estructura
-
-```
-src/
-├── app/
-│   ├── (es)/               layout raíz, portada, casos (/proyectos/[slug]), error y OG
-│   ├── (en)/en/            lo mismo en inglés (/en/projects/[slug])
-│   └── …                   404 global, sitemap, robots, estilos
-├── components/
-│   ├── case-study/         artículo del caso, flujo de arquitectura, lectura viva
-│   ├── chrome/             barra, skip link, enlaces sociales
-│   ├── mode-switcher/      idioma
-│   ├── project/            tarjeta, figura, estado y enlaces de proyecto
-│   ├── site/               documento, portada y fuentes compartidos
-│   └── ui/                 variantes de botón, copiar correo
-├── content/projects/       colección tipada: GRADEO, OneCtrl, FARMAPLUS
-├── features/
-│   ├── contact/            contacto y pie
-│   ├── engineering/        enfoque de ingeniería
-│   ├── hero/               hero con captura de GRADEO
-│   ├── projects/           trabajo seleccionado
-│   └── trajectory/         trayectoria y CV
-└── lib/                    i18n, idioma, metadatos, datos, identidad y enlaces
-```
-
-`src/lib/site.ts` es la única fuente de verdad de identidad y enlaces externos.
-Si algo del sitio apunta hacia fuera, su URL está ahí.
-
----
-
-## Mantenimiento
-
-CI ejecuta lint, tipos, pruebas, auditoría de dependencias de producción y build
-en Node 24. Verifica también `npm audit` al actualizar dependencias. No aplicar
-`audit fix --force` ni ocultar avisos.
-
----
-
-*Desarrollado por Giancarlo Larios.*
+- GRADEO replica localmente la similitud por trigramas con intersección sobre unión de conjuntos, umbral 0,1 y coincidencia literal parcial. Las tildes cuentan.
+- Super Motion Studio coordina desde Node.js el dibujo determinista en Canvas con Chromium sin GPU. Cada cuadro RGBA se transmite a FFmpeg respetando el control de flujo. Python mezcla y mide el audio. El motor verifica el archivo decodificado y exige un pico de memoria RSS inferior a 750 MB antes de publicar.
+- La auditoría local del render A21 registró 450 cuadros únicos de 1080 × 1920 en 15 segundos, H.264 a 30 fps, AAC a 48 kHz sin interrupciones y un pico RSS de 650,2 MB. Es una medición de esa ejecución. Los tres fotogramas WebP provienen de las vistas previas locales de A21.
+- El inspector reproduce copias web de 360 y 540 px de ancho, H.264 yuv420p sin audio con faststart. El valor 450 representa el límite de 15 segundos y muestra el último cuadro disponible.
+- Los selectores muestran capturas de páginas públicas de [GRADEO](https://gradeo.vercel.app/tops), [Estudio A21](https://a21-arquitectura.vercel.app/) y [OneCtrl](https://www.onectrl.es/#negocios).
+- LONDRES combina capturas de HudOverlay en PyQt6 con texto de ejemplo y el cliente móvil local. El sitio no solicita acceso al micrófono.
+- ceviCHESS muestra las jugadas 6, 10 y 17 de blancas en la [partida de la Ópera](https://en.wikipedia.org/wiki/Opera_Game). El motor local evaluó las posiciones a profundidad 10. El lector de capturas reconoció las tres disposiciones completas. El loop usa draw_guide del overlay de escritorio con esas posiciones. La interfaz móvil se capturó con el resultado local de la jugada 17. La demo reproduce esos datos sin ejecutar el motor en el navegador.

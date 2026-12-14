@@ -1,0 +1,53 @@
+---
+import { profile, type Language } from '../lib/site'
+import AsciiCanvas from './motion/AsciiCanvas.astro'
+import BootIntro from './motion/BootIntro.astro'
+import Icon from './Icon.astro'
+import Projects from './Projects.astro'
+import Layout from './Layout.astro'
+import Career from './Career.astro'
+
+interface Props { lang: Language }
+const { lang } = Astro.props
+const es = lang === 'es'
+const scenes = es ? ['Inicio','Proyectos','Trayectoria y contacto'] : ['Home','Projects','Experience and contact']
+---
+<Layout lang={lang} title={profile.role[lang]} description={es
+  ? 'Giancarlo Larios, desarrollador de software en Chiclayo, Perú. Conoce GRADEO, mis proyectos, trayectoria y CV.'
+  : 'Giancarlo Larios, software developer in Chiclayo, Peru. Explore GRADEO, my projects, work experience and CV.'}>
+  <BootIntro />
+  <main id="main" tabindex="-1">
+    <h1 class="sr-only">{es?'Portafolio de Giancarlo Larios':'Giancarlo Larios’ portfolio'}</h1>
+    <section class="scene hero" aria-labelledby="name">
+      <div class="wrap identity">
+        <h2 id="name" tabindex="-1">Giancarlo<br/>Larios<span class="period">.</span></h2>
+        <p class="role">{profile.role[lang]}</p>
+        <p class="place"><Icon name="pin" />{profile.location[lang]} <span>·</span> {profile.work[lang]}</p>
+        <div class="actions">
+          <a class="button primary" href="#proyectos">{es ? 'Explorar proyectos' : 'Explore projects'} <Icon name="down" /></a>
+          <a class="button" href={profile.viewer[lang]}>{es ? 'Ver CV' : 'View CV'} <Icon name="arrow" /></a>
+        </div>
+      </div>
+      <AsciiCanvas />
+    </section>
+    <Projects lang={lang} />
+    <Career lang={lang} />
+    <div class="interlude" aria-hidden="true" hidden>
+      {(es ? ['Sistemas en producción','Motores nativos','Ingeniería sin relleno'] :
+        ['Systems in production','Native engines','Engineering without filler']).map(word=><span>{word}</span>)}
+    </div>
+  </main>
+  <div class="wrap deck">
+    <nav aria-label={es?'Escenas':'Scenes'}>
+      {['top','proyectos','trayectoria'].map((id,i)=>
+        <a href={'#'+id} aria-label={'0'+(i+1)+' '+scenes[i]} data-name={scenes[i]} aria-current={i===0?'step':undefined}>0{i+1}</a>)}
+    </nav>
+    <span role="status" class="now">{scenes[0]}</span>
+    <div class="rule"></div>
+    <button data-step="-1" aria-label={es?'Anterior':'Previous'} disabled><Icon name="up"/></button>
+    <button data-step="1" aria-label={es?'Siguiente':'Next'}><Icon name="down"/></button>
+  </div>
+</Layout>
+<script>
+  import '../scripts/stageScenes'
+</script>

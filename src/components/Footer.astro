@@ -1,0 +1,61 @@
+---
+import Icon from './Icon.astro'
+import {profile,type Language} from '../lib/site'
+interface Props { lang:Language }
+const es=Astro.props.lang==='es'
+---
+<footer>
+  <h2 tabindex="-1">{es?'Contacto':'Contact'}</h2>
+  <div class="contact">
+    <a class="email" href={'mailto:'+profile.email}>{profile.email}</a>
+    <button data-copy aria-label={es?'Copiar correo':'Copy email'} data-ok={es?'Copiado':'Copied'}
+      data-error={es?'Selecciona y copia el correo.':'Select and copy the email.'}><Icon name="copy"/></button>
+    <span role="status"></span>
+  </div>
+  <div class="links">
+    <a href={profile.github}>GitHub <Icon name="arrow"/></a>
+    <a href={profile.linkedin}>LinkedIn <Icon name="arrow"/></a>
+  </div>
+  <div class="base">
+    <span>© {new Date().getFullYear()} {profile.name}</span>
+    <a href="#top">{es?'Inicio':'Home'} <Icon name="up"/></a>
+  </div>
+</footer>
+<script>
+  const button = document.querySelector<HTMLButtonElement>('[data-copy]')!
+  const status = document.querySelector<HTMLElement>('footer [role="status"]')!
+  let timer: number
+  button.addEventListener('click', async () => {
+    clearTimeout(timer)
+    try {
+      await navigator.clipboard.writeText(document.querySelector('.email')!.textContent!.trim())
+      status.textContent = button.dataset.ok!
+    } catch {
+      status.textContent = button.dataset.error!
+    }
+    timer = window.setTimeout(() => { status.textContent = '' }, 3000)
+  })
+</script>
+<style>
+  footer {min-width:0;display:flex;flex-direction:column;}
+  h2 {margin-bottom:4vh;}
+  .contact,.links,.base,a,button {display:flex;align-items:center;gap:8px}
+  .contact {position:relative;border-top:1px solid var(--color-line);padding-top:2dvh;}
+  .email {color:var(--color-hud);font-size:clamp(1rem,1.6vw,1.6rem);overflow-wrap:anywhere}
+  button {justify-content:center}
+  a:hover,button:hover {color:var(--color-amber)}
+  [role=status] {position:absolute;right:0;bottom:95%;background:var(--color-obsidian);color:var(--color-amber);font-size:.86rem}
+  .links {gap:24px;margin-bottom:2dvh}
+  .base {margin-top:auto;justify-content:space-between;color:var(--color-muted);border-top:1px solid var(--color-line);font-size:.9rem;}
+  @media(max-width:740px),(max-height:550px) {
+    h2 {margin-bottom:1dvh}
+    .contact {padding-top:0}
+    .links {margin-bottom:0}
+    .base {font-size:.8rem}
+    @media(max-height:680px) {
+      h2 {font-size:1.4rem;margin-bottom:0}
+      .email {font-size:.9rem}
+      .links {font-size:.86rem}
+    }
+  }
+</style>

@@ -1,0 +1,87 @@
+---
+import type {Language} from '../lib/site'
+interface Props { lang:Language }
+const es=Astro.props.lang==='es'
+---
+<div class="studio">
+  <div class="perspective">
+    <div data-tilt class="monitor">
+      <video muted autoplay loop playsinline controls src="/images/projects/studio-360.mp4" poster="/images/projects/astra-00.webp" width="360" height="640"
+        aria-label={es?'Fotograma del render de A21':'A21 render frame'} class="lift skeleton"></video>
+    </div>
+  </div>
+  <div>
+    <p>{es?'Vista previa':'Preview'}</p>
+    <div class="choices" role="group" aria-label={es?'Calidad de vista previa':'Preview quality'}>
+      {[360,540].map(size=><button data-size={size} aria-pressed={size===360}>{size}p</button>)}
+    </div>
+    <label for="frame">{es?'Cuadro':'Frame'} <span id="frame-id">000</span> / 450</label>
+    <input type="range" min="0" max="450" value="0" id="frame"/>
+    <p id="timecode">0.00 s</p>
+    <p id="scene">{es?'Trazo':'Drawing'}</p>
+    <div class="choices" role="group" aria-label={es?'Escenas':'Scenes'}>
+      {(es?['Trazo','Sol','Interior','Cierre']:['Drawing','Sun','Interior','End']).map((name,i)=>
+        <button data-start={[0,84,186,366][i]} aria-pressed={i===0}>{name}</button>)}
+    </div>
+    <span role="status" class="text-amber" data-video-error={es?'No se pudo cargar el video.':'Video unavailable.'}></span>
+  </div>
+</div>
+<script>
+  const video = document.querySelector<HTMLVideoElement>('.studio video')!
+  const frame = document.querySelector<HTMLInputElement>('#frame')!
+  const presets = document.querySelectorAll<HTMLButtonElement>('[data-size]')
+  const scenes = [...document.querySelectorAll<HTMLButtonElement>('[data-start]')]
+  const error = document.querySelector<HTMLElement>('[data-video-error]')!
+  let resume = true
+  function seek() {
+    // 450 marca el final de los 15 segundos. El último cuadro se indexa con 449.
+    if (video.readyState >= 1) video.currentTime = Math.min(449,frame.valueAsNumber)/30
+  }
+  function update() {
+    const index=frame.valueAsNumber
+    const scene=scenes.filter(button=>Number(button.dataset.start)<=index).pop()!
+    scenes.forEach(b=>b.setAttribute('aria-pressed',String(scene===b)))
+    document.querySelector('#frame-id')!.textContent=String(index).padStart(3,'0')
+    document.querySelector('#timecode')!.textContent=(index/30).toFixed(2)+' s'
+    document.querySelector('#scene')!.textContent=scene.textContent
+  }
+  function scrub() {
+    video.pause()
+    seek()
+    update()
+  }
+  video.addEventListener('loadedmetadata',()=>{
+    if (frame.valueAsNumber) seek()
+    if (resume && !matchMedia('(prefers-reduced-motion: reduce)').matches) video.play().catch(()=>{})
+  })
+  video.addEventListener('timeupdate',()=>{
+    if (!video.paused) {
+      frame.value=String(Math.floor(video.currentTime*30))
+      update()
+    }
+  })
+  video.addEventListener('error',()=>{error.textContent=error.dataset.videoError!})
+  presets.forEach(button=>button.addEventListener('click',()=>{
+    resume=!video.paused
+    error.textContent=''
+    video.classList.add('skeleton')
+    video.src='/images/projects/studio-'+button.dataset.size+'.mp4'
+    video.autoplay=resume
+    presets.forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
+    video.load()
+  }))
+  scenes.forEach(button=>button.addEventListener('click',()=>{
+    frame.value=button.dataset.start!
+    scrub()
+  }))
+  frame.addEventListener('input',scrub)
+</script>
+<style>
+  .studio { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1.15fr); align-items:center; gap:20px; }
+  .monitor { padding:6px;max-width:320px;margin:auto; }
+  video { width:100%; aspect-ratio:9/16; border-radius:10px; }
+  label { display:block; margin-top:22px; }
+  input { height:44px; width:100%; accent-color:var(--color-hud); cursor:pointer; }
+  #timecode, #scene, label { font: .9rem/1.6 Plex,monospace; color:var(--color-hud); }
+  @media(max-width:510px) { .studio { grid-template-columns:100%; } .monitor { width: min(62%,210px);margin:auto; } }
+</style>

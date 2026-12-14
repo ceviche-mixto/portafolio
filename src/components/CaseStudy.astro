@@ -1,0 +1,138 @@
+---
+import Layout from './Layout.astro'
+import Icon from './Icon.astro'
+import SearchDemo from './SearchDemo.astro'
+import Gallery from './Gallery.astro'
+import Studio from './Studio.astro'
+import Chess from './Chess.astro'
+import type {Language} from '../lib/site'
+import {projectPath,projects} from '../lib/projects'
+import {studies} from '../lib/cases'
+
+interface Props {lang:Language, slug:string}
+const {lang,slug}=Astro.props
+const es=lang==='es'
+const list=projects(lang)
+const index=list.findIndex(p=>p.id===slug)
+const {name,type,summary,images,url,video}=list[index]
+const next=list[(index+1)%list.length]
+const study=studies(lang)[slug]
+const paths={es:projectPath('es',slug),en:projectPath('en',slug)}
+const slides=images.map((src,i)=>({
+  src,title:study.labels[i],alt:name+' · '+study.labels[i],caption:study.captions?.[i]
+}))
+const stats=[['919',es?'docentes':'instructors'],['84',es?'reseñas aprobadas':'approved reviews'],['24',es?'tablas protegidas':'protected tables']]
+---
+<Layout {lang} title={name} description={summary} {paths}>
+  <main id="main" class="wrap">
+    <div class="return">
+      <a href={(es?'/':'/en')+'#'+slug}><Icon name="left"/>{es?'Proyectos':'Projects'}</a>
+      <span>0{index+1} / 06</span>
+    </div>
+    <div class="lead">
+      <div>
+        <h1>{name}</h1>
+        <p class="type">{type}</p>
+        <p>{summary}</p>
+        <div class="actions">
+          <a class="button primary" href="#demo">{es?'Probar demo':'Try demo'} <Icon name="down"/></a>
+          {url && <a class="button" href={url}>{es?'Visitar sitio':'Visit site'} <Icon name="arrow"/></a>}
+        </div>
+      </div>
+      <figure class={slug}>
+        {slug==='studio' ? <div class="frames">
+          {[2,0,1].map(i=><figure><img class="skeleton" width="360" height="640"
+            src={'/images/projects/'+images[i]} alt={slides[i].alt}/><figcaption>{study.labels[i]}</figcaption></figure>)}
+        </div> : video ? <video class="skeleton" src={'/images/projects/'+video} autoplay loop muted playsinline controls
+            width="640" height="640" poster={'/images/projects/'+images[0]} aria-label={study.demo}></video>
+          : <img class="skeleton" width="1440" height="900" src={'/images/projects/'+images[0]} alt={slides[0].alt}/>}
+        {slug==='londres' && <figcaption>{es?'HUD real de PyQt6 con una conversación de ejemplo.':'Actual PyQt6 HUD with a sample conversation.'}</figcaption>}
+        {slug==='cevichess' && <figcaption>{es?'Indicaciones del motor para las jugadas 6, 10 y 17.':'Engine guidance for moves 6, 10 and 17.'}</figcaption>}
+      </figure>
+    </div>
+    <section class="story">
+      <h2>{study.heading}</h2>
+      <div>
+        <p>{study.body}</p>
+        {slug==='gradeo' && <dl>{stats.map(([n,label])=><div><dt>{label}</dt><dd>{n}</dd></div>)}</dl>}
+      </div>
+    </section>
+    <div class="project-plane">
+      <article id="demo">
+        <h2>{study.demo}</h2>
+        {slug==='studio' ? <Studio {lang}/> : <>
+          {slug==='cevichess' && <p>{es
+            ? 'Elige una posición. El motor local calculó estas jugadas a profundidad 10. La página reproduce el análisis guardado.'
+            : 'Select a position. The local engine calculated these moves at depth 10. The page replays the recorded analysis.'}</p>}
+          {slug==='londres' && <p>{es
+            ? 'Alterna entre las dos interfaces con datos de ejemplo. La grabación muestra cómo se completa la respuesta por fragmentos.'
+            : 'Switch between the two interfaces with sample data. The recording shows how the answer builds up in chunks.'}</p>}
+          {slug==='gradeo' && <SearchDemo {lang}/>}
+          {slug==='cevichess' && <Chess {lang}/>}
+          <Gallery label={name} slides={slides}/>
+        </>}
+      </article>
+    </div>
+    <section class="story">
+      <h2>{study.decision}</h2>
+      <div>
+        <p>{study.reason}</p>
+        {slug==='onectrl' && <p>{es
+          ? 'Desde noviembre de 2026 también investigo oportunidades de mejora continua del producto. Las capturas proceden del sitio público de OneCtrl.'
+          : 'Since November 2026 I have also been researching opportunities for ongoing product improvements. The screenshots come from OneCtrl’s public website.'}</p>}
+      </div>
+    </section>
+    <a class="next" href={projectPath(lang,next.id)}>
+      <span>{es?'Siguiente proyecto':'Next project'}</span>
+      <strong>{next.name}</strong>
+      <Icon name="right"/>
+    </a>
+  </main>
+</Layout>
+<script>
+  import '../scripts/scroll3d'
+</script>
+<style>
+  .return,.return a,.next {display:flex;align-items:center;gap:10px}
+  .return,.next {justify-content:space-between;color:var(--color-muted)}
+  .return {padding-top:clamp(12px,3vw,36px);}
+  .return span,dd {font-family:Plex,monospace;color:var(--color-hud)}
+  .return a:hover,.next:hover strong {color:var(--color-hud)}
+  .lead,.story {display:grid;grid-template-columns:minmax(0,.91fr) minmax(0,1.18fr);gap:6%}
+  .lead {align-items:center;padding-block:clamp(40px,6vw,96px)}
+  h1 {font-size:clamp(2.5rem,5.5vw,5.5rem);line-height:1}
+  .type {color:var(--color-amber);font-weight:500;font-size:1rem;margin:20px 0}
+  p {color:var(--color-muted);font-size:clamp(1rem,1.39vw,1.25rem);line-height:1.65;max-width:67ch;text-wrap:pretty}
+  p+p {margin-top:1em}
+  .actions,.next {flex-wrap:wrap}
+  .lead img,video {width:100%;object-fit:contain;aspect-ratio:1.6;height:auto;border-radius:8px}
+  video {max-height:58dvh;aspect-ratio:auto;height:clamp(270px,36vw,510px)}
+  .londres video {aspect-ratio:1120/606;height:auto}
+  .studio img {aspect-ratio:9/16}
+  .studio figure:nth-child(2) {translate:0 -8%}
+  figcaption {margin-top:10px;text-align:center;color:var(--color-muted);font-size:.9rem}
+  .story,article {border-top:1px solid var(--color-line);padding-block:clamp(40px,6vw,80px)}
+  h2,.next strong {font-size:clamp(1.75rem,3vw,2.75rem);letter-spacing:-.035em;line-height:1.1}
+  .project-plane {perspective:1400px}
+  article {max-width:960px;margin:auto}
+  article > p, article :global(.gallery), article :global(.studio), article :global(.chess) {margin-top:26px}
+  dl,.frames {display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:26px}
+  dl div {display:flex;flex-direction:column-reverse;justify-content:end}
+  dt {font-size:.91rem;color:var(--color-muted)}
+  dd {font-size:clamp(1.4rem,2.4vw,2rem)}
+  .next {border-top:1px solid var(--color-line);padding-block:40px;color:var(--color-hud)}
+  .next strong {margin-left:auto;color:var(--color-ivory);font-weight:600}
+  .next :global(svg) {flex:none;width:32px;height:32px}
+  @media(max-width:830px) {
+    .lead,.story {grid-template-columns:100%;gap:24px}
+    h1 {font-size:clamp(2.1rem,10vw,4rem)}
+    .lead {padding-top:22px}
+    .type {margin:12px 0}
+    .next {display:grid;grid-template-columns:1fr auto}
+    .next span {grid-column:1/-1}
+    .next strong {margin:0}
+    dt {font-size:.81rem}
+    .actions {margin-top:20px;gap:6px;}
+    .button {padding-inline:10px}
+  }
+</style>

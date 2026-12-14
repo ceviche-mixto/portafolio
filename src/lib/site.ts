@@ -1,68 +1,13 @@
-/**
- * Única fuente de verdad para identidad y enlaces externos del sitio.
- *
- * Si algo del sitio apunta hacia fuera, su URL vive aquí y en ningún otro
- * archivo. Los valores marcados con REVISAR son los que debes confirmar tú:
- * están puestos con el mejor valor deducible del repositorio, no inventados.
- */
+export type Language = 'es' | 'en'
 
-/**
- * Dominio canónico, para `metadataBase`, sitemap e imágenes Open Graph.
- *
- * Se resuelve en cadena para que sea correcto en cada entorno sin configurar
- * nada; un dominio de ejemplo publicaría URLs absolutas que no existen.
- *
- *   1. NEXT_PUBLIC_SITE_URL — tu dominio propio, cuando lo tengas.
- *   2. El dominio público confirmado del portafolio. Los previews también deben
- *      apuntar al sitio publicado, no convertirse en páginas canónicas nuevas.
- */
-function resolveSiteUrl(): string {
-  const explicit = process.env.NEXT_PUBLIC_SITE_URL
-  if (explicit) return explicit.replace(/\/$/, '')
-
-  return 'https://portafolio-giancarlo-larios.vercel.app'
-}
-
-export const SITE_URL = resolveSiteUrl()
-
-/** Identidad. Un solo título profesional, usado en todo el sitio. */
-export const IDENTITY = {
+export const profile = {
   name: 'Giancarlo Larios',
-  fullName: 'Giancarlo Larios Infantes',
-  /**
-   * Un único título, repetido literal en hero, CV, consola y metadatos.
-   * Describe el trabajo realizado; la formación académica se explica en el PDF.
-   */
-  titleEs: 'Desarrollador de software',
-  titleEn: 'Software developer',
-  university: 'Universidad Católica Santo Toribio de Mogrovejo (USAT)',
+  role: { es: 'Desarrollador de software', en: 'Software developer' },
+  location: { es: 'Chiclayo, Perú', en: 'Chiclayo, Peru' },
+  work: { es: 'Remoto / Híbrido', en: 'Remote / Hybrid' },
   email: 'giancarlolarios123@gmail.com',
-} as const
-
-/** Perfiles. El orden es el orden de aparición: GitHub primero. */
-export const SOCIALS = {
+  viewer: { es:'/cv', en:'/en/cv' },
   github: 'https://github.com/ceviche-mixto',
   linkedin: 'https://www.linkedin.com/in/giancarlo-larios-infantes/',
+  cv: { es: '/cv/giancarlo-larios-cv-es.pdf', en: '/cv/giancarlo-larios-cv-en.pdf' },
 } as const
-
-/**
- * CV en PDF por idioma. Los archivos van en /public/cv/.
- * Actualizar la revisión al sustituir un PDF, también para visitas que aún
- * conservan la política de caché de una publicación anterior.
- */
-export const CV_FILES = {
-  es: '/cv/giancarlo-larios-cv-es.pdf?v=20261023',
-  en: '/cv/giancarlo-larios-cv-en.pdf?v=20261023',
-} as const
-
-/**
- * Anclas de la navegación global. El id debe existir como `id` en una sección
- * de la portada; los enlaces y repositorios de cada proyecto viven en
- * `src/content/projects`.
- */
-export const NAV_SECTIONS = [
-  { id: 'proyectos', es: 'Proyectos', en: 'Projects' },
-  { id: 'ingenieria', es: 'Ingeniería', en: 'Engineering' },
-  { id: 'perfil', es: 'Trayectoria', en: 'Track record' },
-  { id: 'contacto', es: 'Contacto', en: 'Contact' },
-] as const

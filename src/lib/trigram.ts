@@ -1,72 +1,27 @@
-/**
- * Búsqueda por trigramas tal como la ejecuta GRADEO en producción, comprobado
- * el 21 de noviembre de 2026: pg_trgm 1.6, sin `unaccent`, base en
- * en_US.UTF-8 y `search_professors_similarity()` con umbral 0,1, `%` o
- * `ilike '%q%'`, orden por `similarity()`.
- *
- * Como pg_trgm: minúsculas, palabras = secuencias alfanuméricas (la tilde
- * cuenta: «í» no es «i»), cada palabra con dos espacios delante y uno detrás,
- * conjunto de trigramas y similitud = compartidos / unión.
- */
-export const SIMILARITY_THRESHOLD = 0.1
-
-const WORD = /[\p{L}\p{N}]+/gu
-
-/** Un trigrama y los caracteres del texto que cubre, sin el relleno. */
-type Gram = { gram: string; from: number; to: number }
-
-function grams(text: string): Gram[] {
-  const out: Gram[] = []
-  for (const match of text.toLowerCase().matchAll(WORD)) {
-    const chars = [" ", " ", ...match[0], " "]
-    const end = match.index + match[0].length
-    for (let i = 0; i + 3 <= chars.length; i++) {
-      const start = match.index + i - 2
-      out.push({ gram: chars.slice(i, i + 3).join(""), from: Math.max(start, match.index), to: Math.min(start + 3, end) })
+// GRADEO usa pg_trgm sin unaccent. Cada palabra recibe dos espacios al inicio y uno al final.
+function trigrams(value: string) {
+  const result = new Set<string>()
+  for (const word of value.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []) {
+    const letters = [' ', ' ', ...word, ' ']
+    for (let i = 0; i + 2 < letters.length; i++) {
+      result.add(letters[i] + letters[i + 1] + letters[i + 2])
     }
   }
-  return out
+  return result
 }
 
-export function trigrams(text: string): Set<string> {
-  return new Set(grams(text).map((g) => g.gram))
-}
-
-export function similarity(a: string, b: string): number {
-  const A = trigrams(a)
-  const B = trigrams(b)
-  if (A.size === 0 || B.size === 0) return 0
-  let shared = 0
-  for (const gram of A) if (B.has(gram)) shared++
-  return shared / (A.size + B.size - shared)
-}
-
-/**
- * Qué caracteres de `name` forman parte de un trigrama compartido con
- * `query`, para resaltarlos. Ignora el relleno de espacios.
- */
-export function sharedMask(name: string, query: string): boolean[] {
-  const target = trigrams(query)
-  const mask = Array.from({ length: name.length }, () => false)
-  for (const { gram, from, to } of grams(name)) {
-    if (target.has(gram)) for (let k = from; k < to; k++) mask[k] = true
-  }
-  return mask
-}
-
-export type Match = { name: string; score: number }
-
-/**
- * `where name % q or name ilike '%' || q || '%' order by similarity desc`.
- * shortcut: `ilike` se trata como subcadena literal; `%` y `_` de la consulta
- * no actúan como comodines, igual da con nombres de ejemplo.
- */
-export function search(names: readonly string[], query: string, limit: number): Match[] {
-  const q = query.trim()
+export function search(names: readonly string[], query: string) {
+  const q = query.trim().toLowerCase()
   if (!q) return []
-  return names
-    .map((name) => ({ name, score: similarity(name, q) }))
-    .filter(({ name, score }) => score >= SIMILARITY_THRESHOLD || name.toLowerCase().includes(q.toLowerCase()))
+  const target = trigrams(q)
+  return names.map(name => {
+    const source = trigrams(name)
+    let shared = 0
+    for (const gram of source) if (target.has(gram)) shared++
+    const score = shared ? shared / (source.size + target.size - shared) : 0
+    return { name, score }
+  })
+    // En esta demo los caracteres % y _ se buscan literalmente.
+    .filter(({ name, score }) => score >= 0.1 || name.toLowerCase().includes(q))
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
-    .slice(0, limit)
 }

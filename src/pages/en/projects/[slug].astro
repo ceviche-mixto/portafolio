@@ -1,0 +1,9 @@
+---
+import CaseStudy from '../../../components/CaseStudy.astro'
+import { projects } from '../../../lib/projects'
+
+export function getStaticPaths() {
+  return projects('en').map(({id})=>({params:{slug:id}}))
+}
+---
+<CaseStudy lang="en" slug={Astro.params.slug!} />

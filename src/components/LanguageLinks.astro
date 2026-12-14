@@ -1,0 +1,7 @@
+---
+interface Props { es:boolean, paths?:{ es:string, en:string } }
+const {es,paths}=Astro.props
+---
+<a href={paths?.es ?? '/'} lang="es" hreflang="es" aria-label="ES · Español" aria-current={es ? 'page' : undefined}>ES</a>
+<span aria-hidden="true">/</span>
+<a href={paths?.en ?? '/en'} lang="en" hreflang="en" aria-label="EN · English" aria-current={!es ? 'page' : undefined}>EN</a>

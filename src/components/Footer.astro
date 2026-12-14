@@ -1,0 +1,113 @@
+---
+import Brand from './Brand.astro'
+import LanguageLinks from './LanguageLinks.astro'
+import Icon from './Icon.astro'
+import { profile, type Language } from '../lib/site'
+interface Props { lang: Language }
+const {lang}=Astro.props
+const es=lang==='es'
+const pages = [
+  ['top',es?'Inicio':'Home'], ['proyectos',es?'Proyectos':'Projects'],
+  ['trayectoria',es?'Trayectoria':'Experience'], ['contacto',es?'Contacto':'Contact']
+]
+const systems = [
+  ['gradeo','GRADEO'], ['studio','Super Motion Studio'], ['a21','Estudio A21'],
+  ['londres','LONDRES'], ['cevichess','ceviCHESS'], ['onectrl','OneCtrl']
+]
+---
+<footer id="contacto">
+  <div class="wrap columns">
+    <div>
+      <Brand/>
+      <p class="summary">{es
+        ? 'Soy Giancarlo Larios, desarrollador de software. Creo productos web, motores de video y herramientas de análisis en tiempo real.'
+        : 'I’m Giancarlo Larios, a software developer building web products, video engines and real-time analysis tools.'}</p>
+      <p class="location">{profile.location[lang]} · {profile.work[lang]}</p>
+      <div class="language"><LanguageLinks es={es}/></div>
+    </div>
+    <nav aria-label={es?'Mapa del sitio':'Site map'}>
+      <div>
+        <h2>{es?'Navegación':'Navigation'}</h2>
+        {pages.map(([id,name])=><a href={`#${id}`}>{name}</a>)}
+      </div>
+      <div>
+        <h2>{es?'Proyectos':'Projects'}</h2>
+        {systems.map(([id,name])=><a href={`#${id}`}>{name}</a>)}
+      </div>
+    </nav>
+    <div>
+      <h2>{es?'Contacto':'Contact'}</h2>
+      <div class="flex gap-1 items-center flex-wrap">
+        <a class="email" href={`mailto:${profile.email}`}>{profile.email}</a>
+        <button class="button" data-copy data-ok={es ? 'Correo copiado' : 'Email copied'}
+          data-error={es ? 'No se pudo copiar. Selecciona la dirección y cópiala manualmente.' : 'Could not copy. Select the address and copy it manually.'}>
+          <Icon name="copy" />{es ? 'Copiar correo' : 'Copy email'}
+        </button>
+      </div>
+      <p role="status" class="text-amber min-h-7 mt-1"></p>
+      <div class="flex gap-6">
+        <a href={profile.github}>GitHub <Icon name="arrow" /></a>
+        <a href={profile.linkedin}>LinkedIn <Icon name="arrow" /></a>
+      </div>
+      <div class="downloads">
+        <a download href={profile.cv.es}><Icon name="download"/>{es?'CV en español':'Spanish CV'} (PDF)</a>
+        <a download href={profile.cv.en}><Icon name="download"/>{es?'CV en inglés':'English CV'} (PDF)</a>
+      </div>
+    </div>
+  </div>
+  <div class="wrap base">
+    <span>© {new Date().getFullYear()} {profile.name}</span>
+    <span>Astro · TypeScript · Tailwind v4</span>
+    <a href="#top" data-top>{es?'Volver arriba':'Back to top'} <Icon name="up"/></a>
+  </div>
+</footer>
+
+<script>
+  import { paused } from '../scripts/motion'
+  document.querySelector('[data-top]')!.addEventListener('click', event => {
+    if (paused() || !(event instanceof MouseEvent) || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    document.querySelector<HTMLAnchorElement>('header .brand')!.focus({preventScroll:true})
+    window.scrollTo({top:0,behavior:'smooth'})
+    history.replaceState(null,'',location.pathname+location.search+'#top')
+  })
+  const button = document.querySelector<HTMLButtonElement>('[data-copy]')!
+  const status = document.querySelector<HTMLElement>('#contacto [role="status"]')!
+  let timer: number
+  button.addEventListener('click', async () => {
+    window.clearTimeout(timer)
+    try {
+      await navigator.clipboard.writeText(document.querySelector('.email')!.textContent!.trim())
+      status.textContent = button.dataset.ok!
+      timer = window.setTimeout(() => { status.textContent = '' }, 3000)
+    } catch {
+      status.textContent = button.dataset.error!
+    }
+  })
+</script>
+<style>
+  footer { background:#101319; border-top:1px solid var(--color-line); }
+  .columns { display:grid; grid-template-columns: 1fr 1.2fr 1fr; gap:5%; padding-block:64px; }
+  .columns > * {min-width:0}
+  h2 { font: .9rem/1.5 Plex, monospace; letter-spacing:0; color:var(--color-amber); margin:10px 0 16px; }
+  .summary,.location { color:var(--color-muted); margin-top:20px; max-width:40ch; line-height:1.65; }
+  .location { font: .84rem/1.65 Plex,monospace; color:var(--color-ivory); }
+  .language { margin:12px 0 0 -10px; }
+  nav { display:grid; grid-template-columns:auto 1fr; align-items:start; gap:20px; width:auto; }
+  nav a, .downloads a { display:flex; width:fit-content; }
+  a { display:inline-flex; align-items:center; gap:8px; font-weight:500; }
+  a:hover { color:var(--color-hud); text-decoration:underline; }
+  .email { color:var(--color-hud); overflow-wrap:anywhere; }
+  .button { padding:0 12px; min-height:44px; font-size:.875rem; flex:none; }
+  .downloads { margin-top:10px; }
+  .base { display:flex; gap:14px; flex-wrap:wrap; align-items:center; justify-content:space-between; padding-block:20px; border-top:1px solid var(--color-line); color:var(--color-muted); font-size:.9rem; }
+  @media(max-width:1024px){
+    .columns { grid-template-columns:1fr 1fr; gap:32px; }
+    .columns > div:first-child {grid-column:1/-1}
+    .summary {max-width:64ch}
+  }
+  @media(max-width:670px){
+    .columns {grid-template-columns:minmax(0,1fr); padding-block:36px}
+    .base { align-items:start; flex-direction:column; }
+  }
+</style>

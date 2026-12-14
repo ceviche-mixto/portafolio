@@ -46,7 +46,7 @@ const rows = ['0111110011000','1100000011000','1100000011000','1101110011000','1
     animation: scan 850ms 80ms both;
   }
   @keyframes boot-in { from { opacity: 0; transform: translateY(22px) scale(.25); } }
-  @keyframes scan { from { top: -30%; opacity: 0; } 45% { opacity: 1; } to { top: 130%; opacity: 0; } }
+  @keyframes scan { from { transform: translateY(-38px); opacity: 0; } 45% { opacity: 1; } to { transform: translateY(162px); opacity: 0; } }
   @keyframes shutter { from { clip-path: inset(0); } to { clip-path: inset(50% 0); } }
   @media (prefers-reduced-motion: reduce) { #boot:not([hidden]) {display:none} }
 </style>

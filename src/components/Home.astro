@@ -7,6 +7,9 @@ import AsciiCanvas from './motion/AsciiCanvas.astro'
 import BootIntro from './motion/BootIntro.astro'
 import Icon from './Icon.astro'
 import Projects from './Projects.astro'
+import Footer from './Footer.astro'
+import Brand from './Brand.astro'
+import LanguageLinks from './LanguageLinks.astro'
 import Career from './Career.astro'
 
 interface Props { lang: Language }
@@ -35,12 +38,7 @@ const cv = profile.cv[lang]
     <BootIntro />
     <header>
       <div class="wrap bar">
-        <a class="brand" href="#top">
-          <svg width="40" height="32" viewBox="0 0 40 32" fill="currentColor" aria-hidden="true">
-            <path d="M0 6h5V2h16v6H7v16h9v-5h-5v-6h11v17H5v-4H0zM26 2h6v22h8v6H26z"/>
-          </svg>
-          ceviche-mixto
-        </a>
+        <Brand/>
         <nav aria-label={es ? 'Principal' : 'Main'}>
           <a href="#proyectos">{es ? 'Proyectos' : 'Projects'}</a>
           <a href="#trayectoria">{es ? 'Trayectoria' : 'Experience'}</a>
@@ -53,9 +51,7 @@ const cv = profile.cv[lang]
               <path class="play" d="M4 2v12l10-6z"/>
             </svg>
           </button>
-          <a href="/" lang="es" hreflang="es" aria-label="ES · Español" aria-current={es ? 'page' : undefined}>ES</a>
-          <span aria-hidden="true">/</span>
-          <a href="/en" lang="en" hreflang="en" aria-label="EN · English" aria-current={!es ? 'page' : undefined}>EN</a>
+          <LanguageLinks es={es}/>
         </div>
       </div>
     </header>
@@ -92,9 +88,6 @@ const cv = profile.cv[lang]
         onMotionChange(reset)
       }
     </script>
-    <footer class="wrap flex items-center justify-between border-t border-line py-6 text-muted text-sm">
-      <span>© {new Date().getFullYear()} {profile.name}</span>
-      <a class="flex items-center gap-2 min-h-11 hover:text-hud" href="#top">{es ? 'Volver arriba' : 'Back to top'} <Icon name="up" /></a>
-    </footer>
+    <Footer lang={lang} />
   </body>
 </html>

@@ -17,15 +17,17 @@ export function ascii(canvas: HTMLCanvasElement) {
     ;[...'01@%#*+=-:'].forEach((c,j) => glyphs.fillText(c, j * 12, i * 16 + 13))
   })
 
+  let edges: number[] = []
   let mode = 'Bayer', w = 0, h = 0, t = 0
   let dx = 0, dy = 0, x = 0, y = 0, last = 0, emitted = 0
   const rings: {x:number, y:number, start:number, power:number}[] = []
   function draw(time: number) {
     t = time
     ctx.clearRect(0,0,w,h)
-    const cols = Math.min(164, Math.ceil(w / 8))
+    const cols = edges.length - 1
     const lines = w < 600 ? 16 : 23
     const phase = time * 0.46
+    let ink = -1
     const matrix = mode === 'Matrix'
     const wire = mode === 'Wireframe'
     // Cada fila se proyecta a distinta profundidad. La zona central queda libre para el nombre.
@@ -38,7 +40,7 @@ export function ascii(canvas: HTMLCanvasElement) {
       ctx.globalAlpha = wire ? .58 : .88
       for (let col=0; col<=cols; col++) {
         const u = col / cols
-        const edge = Math.pow(Math.abs(u * 2 - 1), 1.6)
+        const edge = edges[col]
         const v = Math.sin(7*u + a) * .105 + Math.cos(11*u - phase + depth*3) * .045
         const px = u*w
         const py = h*(.727 + z*.145 - edge*.24 + (v + y*.05)*(.36+edge))
@@ -52,7 +54,10 @@ export function ascii(canvas: HTMLCanvasElement) {
           ctx.drawImage(atlas,index*12,light*16,12,16,px,py,9,12)
         } else {
           const size = 1 + z * 2.2 + bayer[(row%4)*4 + col%4] / 9
-          ctx.fillStyle = colors[light]
+          if (ink !== light) {
+            ctx.fillStyle = colors[light]
+            ink = light
+          }
           ctx.fillRect(px,py,size,size)
         }
       }
@@ -80,6 +85,8 @@ export function ascii(canvas: HTMLCanvasElement) {
     const ratio = matchMedia('(pointer:coarse)').matches ? 1 : Math.min(devicePixelRatio,1.5)
     w = canvas.clientWidth
     h = canvas.clientHeight
+    const cols = Math.max(1,Math.min(164,Math.ceil(w/8)))
+    edges = Array.from({length:cols+1},(_,i) => Math.pow(Math.abs(i/cols*2-1),1.6))
     canvas.width = Math.round(w*ratio)
     canvas.height = Math.round(h*ratio)
     ctx.setTransform(ratio,0,0,ratio,0,0)

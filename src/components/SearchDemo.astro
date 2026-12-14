@@ -20,7 +20,7 @@ const es = Astro.props.lang === 'es'
       <input id="query" type="search" autocomplete="off" maxlength="60" value="Garsía" aria-describedby="hint"
         placeholder={es ? 'Nombre de ejemplo' : 'Example name'} />
     </div>
-    <div class="results" aria-live="polite" aria-atomic="true"
+    <div class="results skeleton" aria-live="polite" aria-atomic="true"
       data-none={es ? 'Sin coincidencias. Prueba «García».' : 'No matches. Try “García”.'}
       data-empty={es ? 'Escribe un nombre para empezar.' : 'Enter a name to start.'}>
     </div>
@@ -34,6 +34,7 @@ const es = Astro.props.lang === 'es'
   const results = document.querySelector<HTMLElement>('.results')!
   function update() {
     const matches = search(names, input.value).slice(0, 3)
+    results.classList.remove('skeleton')
     results.replaceChildren()
     if (!matches.length) {
       results.textContent = (input.value.trim() ? results.dataset.none : results.dataset.empty) ?? ''

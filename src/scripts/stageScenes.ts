@@ -94,7 +94,7 @@ document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach(link=>{
 })
 arrows.forEach(button=>button.addEventListener('click',()=>advance(Number(button.dataset.step),false,true)))
 window.addEventListener('keydown',e=>{
-  if(e.altKey || e.ctrlKey || e.metaKey || e.repeat || e.defaultPrevented) return
+  if(e.target instanceof HTMLVideoElement || e.altKey || e.ctrlKey || e.metaKey || e.repeat || e.defaultPrevented) return
   const keys: Record<string,number> = {ArrowLeft:-1, ArrowUp:-1, ArrowRight:1, ArrowDown:1}
   if (keys[e.key]) {
     e.preventDefault()

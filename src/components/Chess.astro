@@ -3,31 +3,26 @@ import type {Language} from '../lib/site'
 interface Props { lang:Language }
 const es=Astro.props.lang==='es'
 const positions=[
-  [6,'rn1qkbnr/ppp2ppp/8/4p3/4P3/5Q2/PPP2PPP/RNB1KB1R','+0.81','Qb3'],
-  [10,'rn2kb1r/p3qppp/2p2n2/1p2p1B1/2B1P3/1QN5/PPP2PPP/R3K2R','0.00','Bd3'],
-  [17,'1n2kb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2KR4',es?'Mate en 1':'Mate in 1','Rd8#']
+  [6,'+0.81','Qb3'],
+  [10,'0.00','Bd3'],
+  [17,es?'Mate en 1':'Mate in 1','Rd8#']
 ] as const
 ---
 <div class="chess">
   <div class="choices" role="group" aria-label={es?'Turno de blancas':'White to move'}>
     {positions.map(([n],i)=><button data-position={n} aria-pressed={i===0}>{es?'Jugada':'Move'} {n}</button>)}
-    <button id="vision" aria-pressed="false">{es?'Visión':'Vision'}</button>
   </div>
   <div class="perspective">
     <div data-tilt class="board">
-      {positions.map(([n,fen],i)=>(
+      {positions.map(([n],i)=>(
         <div hidden={i!==0} class="lift">
-          <img src={`/images/projects/board${n}.webp`} alt={es?`Blancas en la jugada ${n}`:`White to move, turn ${n}`} width="640" height="640" loading="lazy"/>
-          <div class="boxes" aria-hidden="true">
-            {[...fen.replaceAll('/','').replace(/\d/g,d=>' '.repeat(Number(d)))].map((piece,k)=>
-              piece!==' ' && <span style={`grid-area:${1+Math.floor(k/8)} / ${1+k%8}`}></span>)}
-          </div>
+          <img class="skeleton" src={`/images/projects/overlay${n}.webp`} alt={es?`Análisis de la jugada ${n}`:`Analysis of move ${n}`} width="640" height="640" loading="lazy"/>
         </div>
       ))}
     </div>
   </div>
   <div aria-live="polite">
-    {positions.map(([, ,score,best],i)=><p hidden={i!==0}>{es?'Evaluación':'Score'} {score} · {es?'Mejor jugada':'Best move'} <b>{best}</b></p>)}
+    {positions.map(([,score,best],i)=><p hidden={i!==0}>{es?'Evaluación':'Score'} {score} · {es?'Mejor jugada':'Best move'} <b>{best}</b></p>)}
   </div>
 </div>
 <script>
@@ -37,16 +32,11 @@ const positions=[
     document.querySelectorAll<HTMLElement>('.board .lift').forEach((board,j)=>board.hidden=i!==j)
     document.querySelectorAll<HTMLParagraphElement>('.chess p').forEach((p,j)=>p.hidden=i!==j)
   }))
-  const vision=document.querySelector('#vision')!
-  vision.addEventListener('click',()=>vision.setAttribute('aria-pressed',String(vision.getAttribute('aria-pressed')!=='true')))
 </script>
 <style>
-  .board { max-width:368px; padding:8px; margin:16px auto; }
+  .board { max-width:400px; padding:8px; margin:16px auto; }
   .lift { position:relative; }
   img { border-radius:8px; }
-  .boxes { position:absolute; inset:0; display:none; grid-template:repeat(8,1fr)/repeat(8,1fr); }
-  .chess:has(#vision[aria-pressed=true]) .boxes { display:grid; }
-  span { margin:6%; border:2px solid #006464; outline:1px solid var(--color-hud); }
   p { color:var(--color-muted); text-align:center; }
   b { color:var(--color-hud); }
 </style>

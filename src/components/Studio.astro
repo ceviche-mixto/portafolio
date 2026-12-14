@@ -6,8 +6,8 @@ const es=Astro.props.lang==='es'
 <div class="studio">
   <div class="perspective">
     <div data-tilt class="monitor">
-      <video muted playsinline preload="none" poster="/images/projects/astra-00.webp" width="360" height="640"
-        aria-label={es?'Fotograma del render de A21':'A21 render frame'} class="lift"></video>
+      <video muted autoplay loop playsinline controls src="/images/projects/studio-360.mp4" poster="/images/projects/astra-00.webp" width="360" height="640"
+        aria-label={es?'Fotograma del render de A21':'A21 render frame'} class="lift skeleton"></video>
     </div>
   </div>
   <div>
@@ -27,21 +27,15 @@ const es=Astro.props.lang==='es'
   </div>
 </div>
 <script>
-  const video = document.querySelector('video')!
+  const video = document.querySelector<HTMLVideoElement>('.studio video')!
   const frame = document.querySelector<HTMLInputElement>('#frame')!
   const presets = document.querySelectorAll<HTMLButtonElement>('[data-size]')
   const scenes = [...document.querySelectorAll<HTMLButtonElement>('[data-start]')]
   const error = document.querySelector<HTMLElement>('[data-video-error]')!
-  let size = '360'
+  let resume = true
   function seek() {
     // 450 marca el final de los 15 segundos. El último cuadro se indexa con 449.
     if (video.readyState >= 1) video.currentTime = Math.min(449,frame.valueAsNumber)/30
-  }
-  function load() {
-    error.textContent=''
-    video.preload='auto'
-    video.src='/images/projects/studio-'+size+'.mp4'
-    video.load()
   }
   function update() {
     const index=frame.valueAsNumber
@@ -50,25 +44,41 @@ const es=Astro.props.lang==='es'
     document.querySelector('#frame-id')!.textContent=String(index).padStart(3,'0')
     document.querySelector('#timecode')!.textContent=(index/30).toFixed(2)+' s'
     document.querySelector('#scene')!.textContent=scene.textContent
-    if (!video.src) load()
-    else seek()
   }
-  video.addEventListener('loadedmetadata',seek)
+  function scrub() {
+    video.pause()
+    seek()
+    update()
+  }
+  video.addEventListener('loadedmetadata',()=>{
+    if (frame.valueAsNumber) seek()
+    if (resume && !matchMedia('(prefers-reduced-motion: reduce)').matches) video.play().catch(()=>{})
+  })
+  video.addEventListener('timeupdate',()=>{
+    if (!video.paused) {
+      frame.value=String(Math.floor(video.currentTime*30))
+      update()
+    }
+  })
   video.addEventListener('error',()=>{error.textContent=error.dataset.videoError!})
   presets.forEach(button=>button.addEventListener('click',()=>{
-    size=button.dataset.size!
+    resume=!video.paused
+    error.textContent=''
+    video.classList.add('skeleton')
+    video.src='/images/projects/studio-'+button.dataset.size+'.mp4'
+    video.autoplay=resume
     presets.forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
-    load()
+    video.load()
   }))
   scenes.forEach(button=>button.addEventListener('click',()=>{
     frame.value=button.dataset.start!
-    update()
+    scrub()
   }))
-  frame.addEventListener('input',update)
+  frame.addEventListener('input',scrub)
 </script>
 <style>
   .studio { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1.15fr); align-items:center; gap:20px; }
-  .monitor { padding:6px; }
+  .monitor { padding:6px;max-width:320px;margin:auto; }
   video { width:100%; aspect-ratio:9/16; border-radius:10px; }
   label { display:block; margin-top:22px; }
   input { height:44px; width:100%; accent-color:var(--color-hud); cursor:pointer; }

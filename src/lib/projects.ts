@@ -17,20 +17,20 @@ export function projects(lang: Language) {
     { id:'studio', name:'Super Motion Studio', type:own,
       summary:es ? 'Motor nativo de video y motion graphics por código. El render de A21 produjo 450 cuadros únicos en 15 segundos sin GPU.'
         : 'A native engine for programmatic video and motion graphics. The A21 render produced 450 unique frames in 15 seconds without a GPU.',
-      images:['astra-03.webp','astra-07.webp','astra-00.webp'] },
+      images:['astra-03.webp','astra-07.webp','astra-00.webp'], video:'studio-360.mp4' },
     { id:'a21', name:'Estudio A21 Arquitectura', type:es ? 'Desarrollo web para el estudio' : 'Website for the studio',
       url:'https://a21-arquitectura.vercel.app/',
       summary:es ? 'Un recorrido a pantalla completa por las obras del estudio. Cada vivienda, comercio y consultorio tiene su propia ficha y galería.'
         : 'A full-screen tour of the studio’s work. Each home, shop and clinic has its own project brief and gallery.',
-      images:['a21.webp','a21-catalog.webp'] },
+      images:['a21.webp','a21-edificio.webp'] },
     { id:'londres', name:'LONDRES', type:own,
       summary:es ? 'Asistente de audio en tiempo real. Un HUD de escritorio en PyQt6 y un espejo móvil por WebSocket muestran la misma respuesta.'
         : 'A real-time audio assistant. A PyQt6 desktop HUD and a mobile mirror over WebSocket display the same answer.',
-      images:['londres.webp'] },
+      images:['hud.webp','londres.webp'], video:'londres.mp4' },
     { id:'cevichess', name:'ceviCHESS', type:own,
       summary:es ? 'Motor híbrido de ajedrez. Python reconoce el tablero en una captura y C++17 calcula la mejor jugada.'
         : 'A hybrid chess engine. Python recognises the board from a screenshot and C++17 calculates the best move.',
-      images:['cevi.webp','board17.webp','board6.webp','board10.webp'] },
+      images:['overlay17.webp','cevi.webp'], video:'cevichess.mp4' },
   ]
 }
 

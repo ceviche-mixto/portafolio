@@ -6,8 +6,10 @@ const {label,slides} = Astro.props
   <div class="perspective">
     <div data-tilt class="screen">
       {slides.map((slide,i) => (
-        <img hidden={i!==0} class="lift" loading="lazy" width="1440" height="900"
+        <a href={`/images/projects/${slide.src}`} hidden={i!==0}>
+        <img class="lift skeleton" loading="lazy" width="1440" height="900"
           src={`/images/projects/${slide.src}`} alt={slide.alt} />
+        </a>
       ))}
     </div>
   </div>
@@ -23,17 +25,18 @@ const {label,slides} = Astro.props
     const buttons = gallery.querySelectorAll('button')
     buttons.forEach((button, i) => button.addEventListener('click', () => {
       buttons.forEach((option,j) => option.setAttribute('aria-pressed',String(i===j)))
-      gallery.querySelectorAll('img').forEach((image,j) => image.hidden = i!==j)
+      gallery.querySelectorAll('a').forEach((image,j) => image.hidden = i!==j)
       gallery.querySelectorAll('p').forEach((caption,j) => caption.hidden = i!==j)
     }))
   }
 </script>
 <style>
+  .screen a:not([hidden]) { display:block;cursor:zoom-in; }
   .screen { padding: 8px; background-color: var(--color-obsidian); }
   img { width:100%; aspect-ratio:1.6; height:auto; object-fit:contain; border-radius:9px; }
   p { margin-top:12px; color:var(--color-muted); min-height:3em; }
   @media (prefers-reduced-motion:no-preference) {
-    img:not([hidden]) { animation: enter .32s cubic-bezier(.2,.8,.24,1); }
+    a:not([hidden]) img { animation: enter .32s cubic-bezier(.2,.8,.24,1); }
     @keyframes enter { from { opacity:.35; transform:translate3d(0,5px,-45px); } }
   }
 </style>

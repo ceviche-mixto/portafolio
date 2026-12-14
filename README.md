@@ -2,6 +2,8 @@
 
 Con Node 24.11 o posterior, ejecutar `npm ci` y `npm run dev`. Usar `npm run typecheck`, `node tests/trigram.mjs` y `npm run build` antes de probar el sitio estático con `npm run preview`. Vercel publica `dist/`.
 
+Con Chrome instalado y el preview en `http://127.0.0.1:4321`, ejecutar `npm test` en otra terminal. Playwright comprueba ambos idiomas con axe-core, detecta desplazamientos y desbordamientos, valida los PDF y comprueba las interacciones y el contenido de OneCtrl. Las capturas quedan en `.qa/`.
+
 ## Fuentes de los proyectos
 
 - GRADEO replica localmente la similitud por trigramas con intersección sobre unión de conjuntos, umbral 0,1 y coincidencia literal parcial. Las tildes cuentan.

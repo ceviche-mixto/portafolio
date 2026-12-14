@@ -9,7 +9,7 @@ const ink = ['#152057', '#1e2d96', '#253bd6', '#2d53ff', '#307cff', '#129afc',
 function project(cols: number, rows: number) {
   const size = Math.min(cols / 7.1, rows / 7.3)
   const radius = size * 0.62
-  const cells = new Map<number, { x: number, y: number, depth: number, light: number, phase: number }>()
+  const cells = new Map<number, { x: number, y: number, depth: number, light: number, phase: number, tile: number }>()
   for (let i = 0; i < 420; i++) {
     const t = i * Math.PI / 210
     const u = Math.sin(t) + 2 * Math.sin(2 * t)
@@ -30,7 +30,7 @@ function project(cols: number, rows: number) {
         if (old && depth <= old.depth) continue
         const light = 0.37 + depth * 0.13 - nx * 0.22 - ny * 0.41 + nz * 0.19
           + Math.pow(1 - nz, 3) * 0.42
-        cells.set(key, { x, y, depth, light, phase: t * 6 + ny * 2 })
+        cells.set(key, { x, y, depth, light, phase: t * 6 + ny * 2, tile: -1 })
       }
     }
   }
@@ -55,6 +55,9 @@ export function ascii(canvas: HTMLCanvasElement) {
       const light = cell.light + noise + (threshold - 0.5) * 0.24
       const color = Math.min(9, Math.max(0, Math.floor(light * 9)))
       const glyph = Math.min(8, Math.max(0, Math.floor(7.6 - light * 8 + threshold * 2)))
+      const tile = color * 10 + glyph
+      if (cell.tile === tile) continue
+      cell.tile = tile
       ctx.clearRect(x * step, y * step, step, step)
       ctx.drawImage(atlas, glyph * step, color * step, step, step, x * step, y * step, step, step)
     }

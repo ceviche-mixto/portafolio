@@ -4,6 +4,7 @@ for (const card of document.querySelectorAll<HTMLElement>('[data-tilt]')) {
   let frame = 0
   let x = 0, y = 0, tx = 0, ty = 0
   let rect: DOMRect | undefined
+  let scroll = 0
   function render() {
     x += (tx - x) * 0.14
     y += (ty - y) * 0.14
@@ -15,9 +16,12 @@ for (const card of document.querySelectorAll<HTMLElement>('[data-tilt]')) {
   }
   card.addEventListener('pointermove', e => {
     if (!fine.matches || paused()) return
-    rect ??= card.getBoundingClientRect()
+    if (!rect) {
+      rect = card.getBoundingClientRect()
+      scroll = window.scrollY
+    }
     tx = (e.clientX - rect.left) / rect.width * 2 - 1
-    ty = (e.clientY - rect.top) / rect.height * 2 - 1
+    ty = (e.clientY - rect.top + window.scrollY - scroll) / rect.height * 2 - 1
     if (!frame) frame = requestAnimationFrame(render)
   })
   card.addEventListener('pointerleave', () => {

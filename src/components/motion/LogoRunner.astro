@@ -116,6 +116,8 @@ const { lang } = Astro.props
   .runner :global(span) { position: absolute; font: bold 14px monospace; color: var(--color-hud); }
   .runner :global(span:nth-child(odd)) { color: var(--color-amber); }
   @media(max-width: 550px) {
+    .track { margin-top: -24px; pointer-events: none; }
+    .runner { pointer-events: auto; }
     .terrain svg { width: 32px; height: 18px; }
     img { width: 32px; }
   }

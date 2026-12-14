@@ -15,7 +15,7 @@ for (const card of document.querySelectorAll<HTMLElement>('[data-tilt]')) {
     if (!frame && !rect) card.style.transform = ''
   }
   card.addEventListener('pointermove', e => {
-    if (!fine.matches || paused()) return
+    if (e.pointerType === 'touch' || !fine.matches || paused() || card.matches(':focus-visible')) return
     if (!rect) {
       rect = card.getBoundingClientRect()
       scroll = window.scrollY
@@ -29,10 +29,14 @@ for (const card of document.querySelectorAll<HTMLElement>('[data-tilt]')) {
     tx = ty = 0
     if (!frame && (x || y)) frame = requestAnimationFrame(render)
   })
-  onMotionChange(() => {
+  function reset() {
     cancelAnimationFrame(frame)
     rect = undefined
     frame = tx = ty = x = y = 0
     card.style.transform = ''
-  })
+    card.style.removeProperty('--x')
+    card.style.removeProperty('--y')
+  }
+  card.addEventListener('focus', reset)
+  onMotionChange(reset)
 }

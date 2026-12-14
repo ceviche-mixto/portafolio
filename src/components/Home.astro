@@ -12,6 +12,7 @@ import Career from './Career.astro'
 interface Props { lang: Language }
 const { lang } = Astro.props
 const es = lang === 'es'
+const cv = profile.cv[lang]
 ---
 <!doctype html>
 <html {lang}>
@@ -60,7 +61,7 @@ const es = lang === 'es'
             <p class="place"><Icon name="pin" />{profile.location[lang]}<span>·</span>{profile.work[lang]}</p>
             <div class="actions">
               <a class="button primary" href="#proyectos">{es ? 'Ver proyectos' : 'View projects'} <Icon name="down" /></a>
-              <a class="button" href={profile.cv[lang]} download>{es ? 'Descargar CV' : 'Download CV'} <Icon name="download" /></a>
+              <a class="button" href={cv} download={cv.split('/').pop()}>{es ? 'Descargar CV' : 'Download CV'} <Icon name="download" /></a>
             </div>
           </div>
           <AsciiCanvas lang={lang} />

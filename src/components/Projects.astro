@@ -41,7 +41,7 @@ const stats = [
       <SearchDemo lang={lang} />
     </article>
 
-    <article class="feature split" id="astra">
+    <article class="feature split" id="astra" tabindex="0" aria-labelledby="astra-title">
       <div class="perspective">
         <div data-tilt class="frames" aria-hidden="true">
           {['00', '03', '07'].map(frame => (
@@ -50,7 +50,7 @@ const stats = [
         </div>
       </div>
       <div>
-        <h3>astra-a21-native</h3>
+        <h3 id="astra-title">astra-a21-native</h3>
         <p class="type">{own}</p>
         <p>{es
           ? 'Motor de video y motion graphics por código. Node.js dirige Chromium sin GPU y envía un cuadro RGBA a la vez a FFmpeg. Python mezcla el audio y verifica el resultado decodificado.'
@@ -64,7 +64,7 @@ const stats = [
 
     <div class="pair">
       <div class="perspective">
-        <article data-tilt>
+        <article data-tilt tabindex="0" aria-labelledby="londres-title">
           <svg class="art lift wave" aria-hidden="true" viewBox="0 0 480 164">
             <path d="M0 82h480" stroke="#32636b" stroke-dasharray="2 6"/>
             {Array.from({ length: 89 }, (_, i) => {
@@ -74,7 +74,7 @@ const stats = [
             })}
             <path d="M315 20v124M310 20h10l-5 6z" stroke="#eca888" fill="#eca888" />
           </svg>
-          <h3>LONDRES</h3>
+          <h3 id="londres-title">LONDRES</h3>
           <p class="type">{own}</p>
           <p>{es
             ? 'Asistente de audio en tiempo real. Muestra la información en un HUD de escritorio y la replica en el móvil por WebSocket.'
@@ -82,7 +82,7 @@ const stats = [
         </article>
       </div>
       <div class="perspective">
-        <article data-tilt>
+        <article data-tilt tabindex="0" aria-labelledby="chess-title">
           <svg class="art lift" viewBox="0 0 480 164" aria-hidden="true">
             <defs>
               <pattern id="squares" width="44" height="44" patternUnits="userSpaceOnUse">
@@ -96,7 +96,7 @@ const stats = [
             </g>
             <path d="M164 44V16h28m96 0h28v28M164 120v28h28m96 0h28v-28" stroke="#00f0ff" stroke-width="2" fill="none" />
           </svg>
-          <h3>ceviCHESS</h3>
+          <h3 id="chess-title">ceviCHESS</h3>
           <p class="type">{own}</p>
           <p>{es
             ? 'Motor híbrido de ajedrez en C++17 y Python. El reconocimiento visual del tablero convierte la imagen de una partida en una posición que el motor puede analizar.'
@@ -139,7 +139,8 @@ const stats = [
   .type, .spec { font: .875rem/1.6 Plex, monospace; color: var(--color-amber); margin-top: 10px; }
   .spec { color: var(--color-hud); margin-top: 22px; }
   .out { display: inline-flex; gap: 10px; align-items: center; color: var(--color-hud); min-height: 44px; font-weight: 600; margin-top: 16px; }
-  .out:hover { text-decoration: underline; }
+  article:has(:focus-visible) { outline: 2px solid var(--color-hud); outline-offset: 4px; }
+  .out:is(:hover, :focus-visible) { color: var(--color-ivory); text-decoration: underline; }
   dl { display: flex; gap: 8%; margin-top: 24px; }
   dl div { display: flex; flex-direction: column-reverse; justify-content: start; }
   dd { font-size: clamp(1.5rem, 2vw, 2rem); font-weight: 600; }

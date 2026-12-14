@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 
 const baseURL = 'http://127.0.0.1:4321'
 const browser = await chromium.launch({ channel: 'chrome' })
 const failures = []
+const rows = []
+let fps = 0
 await mkdir('.qa', {recursive: true})
 
 try {
@@ -46,6 +48,15 @@ try {
         const confidential = await page.locator('#onectrl, .job').evaluateAll(nodes =>
           nodes.filter(n => /OneCtrl/i.test(n.textContent)).map(n => n.innerHTML).join(' '))
         assert.doesNotMatch(confidential, /sql|\brls\b|filtro|consulta|repositorio privado|filter|quer(?:y|ies)|private repo/i)
+        const heroCV = page.locator('.hero a[download]')
+        const filename = 'giancarlo-larios-cv-' + lang + '.pdf'
+        assert.equal(await heroCV.getAttribute('href'), '/cv/' + filename)
+        assert.equal(await page.locator('#trayectoria a[download]').count(), 2)
+        if (full) {
+          const [download] = await Promise.all([page.waitForEvent('download'), heroCV.click()])
+          assert.equal(download.suggestedFilename(), filename)
+          assert.deepEqual(await readFile(await download.path()), await readFile('public/cv/' + filename))
+        }
         const cvs = await page.locator('a[download]').evaluateAll(nodes => [...new Set(nodes.map(n => n.href))])
         assert.equal(cvs.length, 2)
         for (const url of cvs) {
@@ -57,6 +68,25 @@ try {
         assert.ok(ratio > 0 && ratio <= (mobile ? 1.01 : 1.51))
         const runner = page.locator('.runner')
         const motion = page.locator('[data-motion]')
+        const ground = await page.evaluate(() => {
+          const hero = document.querySelector('.hero').getBoundingClientRect()
+          const baseline = document.querySelector('.terrain').getBoundingClientRect().bottom
+          const sprites = [...document.querySelectorAll('.terrain svg, .runner img')]
+          return {
+            inset: hero.bottom - baseline,
+            complete: sprites.every(el => el.getBoundingClientRect().bottom <= baseline)
+          }
+        })
+        assert.deepEqual(ground, {inset: 14, complete: true})
+        assert.equal(await page.locator('#proyectos [data-tilt]').count(), 5)
+        if (mobile || !full) {
+          assert.ok(await page.locator('#proyectos .lift, [data-tilt]').evaluateAll(nodes =>
+            nodes.every(n => getComputedStyle(n).transform === 'none')))
+        }
+        assert.ok(await page.locator('a, button:not([hidden])').evaluateAll(nodes => nodes.every(el => {
+          const rect = el.getBoundingClientRect()
+          return rect.width >= 44 && rect.height >= 44
+        })))
         if (full) {
           const initial = await runner.evaluate(b => b.style.transform)
           await page.waitForTimeout(160)
@@ -71,6 +101,17 @@ try {
           await Promise.all([...document.images].map(img => { img.loading = 'eager'; return img.decode() }))
         })
         await page.screenshot({path: '.qa/' + id + '.png', fullPage: true, scale: 'css'})
+        if (id === 'es-1440') {
+          fps = await page.evaluate(() => new Promise(resolve => {
+            let frames = 0
+            requestAnimationFrame(start => requestAnimationFrame(function sample(now) {
+              frames++
+              if (now - start < 5000) requestAnimationFrame(sample)
+              else resolve(1000 * frames / (now - start))
+            }))
+          }))
+          console.log('Hero fps:', fps.toFixed(2))
+        }
         await page.addScriptTag({path: 'node_modules/axe-core/axe.min.js'})
         const violations = await page.evaluate(async () => {
           const result = await window.axe.run()
@@ -83,6 +124,24 @@ try {
         }))
         if (metrics.overflow || metrics.cls) failures.push({id, metrics})
         if (full) {
+          await page.waitForFunction(() => {
+            const terrain = document.querySelector('.terrain').getBoundingClientRect()
+            return terrain.bottom - document.querySelector('.runner').getBoundingClientRect().bottom > 50
+          })
+          const burst = await runner.evaluate(button => {
+            const hero = button.closest('.hero').getBoundingClientRect()
+            button.click()
+            const bits = [...button.querySelectorAll('span')]
+            for (const bit of bits) {
+              const [animation] = bit.getAnimations()
+              animation.currentTime = animation.effect.getTiming().duration * 0.95
+            }
+            return bits.length === 16 && bits.every(bit => {
+              const r = bit.getBoundingClientRect()
+              return r.top > hero.top && r.bottom < hero.bottom && r.left >= hero.left && r.right <= hero.right
+            })
+          })
+          assert.ok(burst, 'Partículas fuera del Hero')
           await motion.click()
           assert.equal(await motion.getAttribute('aria-pressed'), 'true')
           const frozen = await runner.evaluate(b => b.style.transform)
@@ -108,6 +167,14 @@ try {
           assert.match(await page.locator('.results').innerText(), /García/)
           await input.fill('zzzz')
           assert.equal(await page.locator('.results p').count(), 0)
+          await page.keyboard.press('Shift+Tab')
+          for (const selector of ['#gradeo a', '#query', '#astra', '.pair article', '.pair article', '#onectrl a']) {
+            assert.ok(await page.evaluate(sel => {
+              const el = document.activeElement
+              return el.matches(sel + ':focus-visible') && getComputedStyle(el).outlineColor === 'rgb(0, 240, 255)'
+            }, selector), selector + ' sin foco cian')
+            await page.keyboard.press('Tab')
+          }
           await page.locator('[data-copy]').click()
           assert.equal(await page.evaluate(() => navigator.clipboard.readText()), await page.locator('.email').innerText())
         }
@@ -116,6 +183,7 @@ try {
           cls: window.shifts.reduce((sum, n) => sum + n, 0),
         }))
         if (end.overflow || end.cls || errors.length) failures.push({id, end, errors})
+        rows.push(`| [${id}](${id}.png) | ${full ? 'Activo' : 'Reducido'} | ${ground.inset} px | ${end.cls} | ${end.overflow} px | ${errors.length} | ${violations.length} |`)
         console.log(id, {...end, errors: errors.length, axe: violations.length, contrast: violations.filter(v => v.rule === 'color-contrast').length})
       } catch (e) {
         failures.push({id, error: e.message, errors})
@@ -128,5 +196,18 @@ try {
 } finally {
   await browser.close()
 }
+await writeFile('.qa/reporte.md', `# Portada bilingüe · Chrome headless
+
+${new Date().toISOString()} · ${failures.length ? 'Revisar fallos' : 'Pruebas superadas'}
+
+| Captura | Movimiento | Suelo | CLS | Desborde | Errores | Axe |
+|---|---|---|---|---|---|---|
+${rows.join('\n')}
+
+Frecuencia de requestAnimationFrame en el Hero durante cinco segundos a 1440 px: ${fps.toFixed(2)} fps.
+
+En 375 y 1440 px se prueba el salto, la explosión, la descarga del PDF exacto por idioma, el foco por teclado, la búsqueda y el portapapeles. En cada ancho se revisan los controles, el suelo, los pinchos, los PDF de Trayectoria y la confidencialidad de OneCtrl. Los móviles son emulados.
+${failures.length ? JSON.stringify(failures, null, 2) : ''}
+`)
 if (failures.length) console.error(JSON.stringify(failures, null, 2))
 assert.equal(failures.length, 0)

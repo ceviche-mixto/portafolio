@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+@theme {
+  --color-obsidian: #0b0d12;
+  --color-panel: #15171c;
+  --color-ivory: #f4f1ea;
+  --color-cobalt: #253bd6;
+  --color-hud: #00f0ff;
+  --color-amber: #eca888;
+}
+
+body {
+  @apply bg-obsidian text-ivory;
+}

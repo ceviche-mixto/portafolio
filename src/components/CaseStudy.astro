@@ -4,7 +4,7 @@ import Icon from './Icon.astro'
 import SearchDemo from './SearchDemo.astro'
 import Gallery from './Gallery.astro'
 import Studio from './Studio.astro'
-import Chess from './Chess.astro'
+import Emblem from './Emblem.astro'
 import type {Language} from '../lib/site'
 import {projectPath,projects} from '../lib/projects'
 import {studies} from '../lib/cases'
@@ -31,23 +31,24 @@ const stats=[['919',es?'docentes':'instructors'],['84',es?'reseñas aprobadas':'
     </div>
     <div class="lead">
       <div>
-        <h1>{name}</h1>
+        <div class="project-heading"><Emblem id={slug}/><h1>{name}</h1></div>
         <p class="type">{type}</p>
         <p>{summary}</p>
         <div class="actions">
-          <a class="button primary" href="#demo">{es?'Probar demo':'Try demo'} <Icon name="down"/></a>
+          <a class="button primary" href="#demo">{slug==='studio'?(es?'Ver videos':'Watch videos'):(es?'Ver detalles':'See details')} <Icon name="down"/></a>
           {url && <a class="button" href={url} target="_blank" rel="noopener noreferrer">{es?'Visitar sitio':'Visit site'} <Icon name="arrow"/></a>}
         </div>
       </div>
       <figure class={slug}>
         {slug==='studio' ? <div class="frames">
-          {[2,0,1].map(i=><figure><button class="zoomable"><img class="skeleton" width="360" height="640"
+          {[0,1,2].map(i=><figure><button class="zoomable"><img class="skeleton" width="360" height="640"
             src={'/images/projects/'+images[i]} alt={slides[i].alt}/></button><figcaption>{study.labels[i]}</figcaption></figure>)}
         </div> : video ? <video class="skeleton" src={'/images/projects/'+video} loop muted playsinline disablepictureinpicture
             width="640" height="640" poster={'/images/projects/'+images[0]} aria-label={study.demo}></video>
           : <button class="zoomable"><img class="skeleton" width={slug==='onectrl'?1220:1440} height={slug==='onectrl'?687:900}
               src={'/images/projects/'+images[0]} alt={slides[0].alt}/></button>}
-        {slug==='londres' && <figcaption>{es?'HUD real de PyQt6 con una conversación de ejemplo.':'Actual PyQt6 HUD with a sample conversation.'}</figcaption>}
+        {slug==='studio' && <figcaption>OneCtrl · Farmacia</figcaption>}
+        {slug==='londres' && <figcaption>{es?'Sesión en la aplicación de escritorio con datos de ejemplo.':'Desktop session with sample data.'}</figcaption>}
         {slug==='cevichess' && <figcaption>{es?'Indicaciones del motor para las jugadas 6, 10 y 17.':'Engine guidance for moves 6, 10 and 17.'}</figcaption>}
       </figure>
     </div>
@@ -63,14 +64,17 @@ const stats=[['919',es?'docentes':'instructors'],['84',es?'reseñas aprobadas':'
         <h2>{study.demo}</h2>
         {slug==='studio' ? <Studio {lang}/> : <>
           {slug==='cevichess' && <p>{es
-            ? 'Elige una posición. El motor local calculó estas jugadas a profundidad 10. La página reproduce el análisis guardado.'
-            : 'Select a position. The local engine calculated these moves at depth 10. The page replays the recorded analysis.'}</p>}
+            ? 'En la partida de la Ópera, el motor encuentra 17.Rd8#. El alfil de g5 protege la torre en d8. Compara la indicación del escritorio con la vista del teléfono.'
+            : 'In the Opera Game the engine finds 17.Rd8#. The bishop on g5 defends the rook on d8. Compare the desktop overlay with the phone display.'}</p>}
           {slug==='londres' && <p>{es
-            ? 'Alterna entre las dos interfaces con datos de ejemplo. La grabación muestra cómo se completa la respuesta por fragmentos.'
-            : 'Switch between the two interfaces with sample data. The recording shows how the answer builds up in chunks.'}</p>}
+            ? 'Capturas de la aplicación con datos de prueba. Sigue la respuesta, congela el guion y revisa las notas de la sesión.'
+            : 'App screenshots with sample data. Follow the answer, freeze the script and review session notes.'}</p>}
           {slug==='gradeo' && <SearchDemo {lang}/>}
-          {slug==='cevichess' && <Chess {lang}/>}
           <Gallery label={name} slides={slides}/>
+          {slug==='onectrl' && <section class="spots">
+            <p>{es?'Creé el video Farmacia para explicar cómo funciona OneCtrl. Lo produje con mi motor de video, Super Motion Studio.':'I made Farmacia to explain how OneCtrl works. I produced it with my video engine, Super Motion Studio.'}</p>
+            <a class="button" href={projectPath(lang,'studio')+'#demo'}>{es?'Ver Farmacia en Super Motion Studio':'Watch Farmacia in Super Motion Studio'} <Icon name="right"/></a>
+          </section>}
         </>}
       </article>
     </div>
@@ -78,6 +82,7 @@ const stats=[['919',es?'docentes':'instructors'],['84',es?'reseñas aprobadas':'
       <h2>{study.decision}</h2>
       <div>
         <p>{study.reason}</p>
+        {slug==='gradeo' && <p>{es?'En exploración: conectar el horario y las notas con una propuesta de estudio semanal.':'Exploring how to turn a timetable and grades into a weekly study plan.'}</p>}
         {slug==='onectrl' && <p>{es
           ? 'Desde noviembre de 2026 también investigo oportunidades de mejora continua del producto. Las capturas proceden del sitio público de OneCtrl.'
           : 'Since November 2026 I have also been researching opportunities for ongoing product improvements. The screenshots come from OneCtrl’s public website.'}</p>}
@@ -115,16 +120,18 @@ const stats=[['919',es?'docentes':'instructors'],['84',es?'reseñas aprobadas':'
   .actions,.next {flex-wrap:wrap}
   .lead img,video {width:100%;object-fit:contain;height:auto;border-radius:8px}
   video {aspect-ratio:1;max-width:min(100%,58svh);margin:auto}
-  .londres video {aspect-ratio:1120/606;max-width:100%}
+  .londres img {aspect-ratio:910/682}
   .studio img {aspect-ratio:9/16}
   .studio figure:nth-child(2) {translate:0 -8%}
   figcaption {margin-top:10px;text-align:center;color:var(--color-muted);font-size:.9rem}
   .story h2 {font-family:Bodoni,serif;font-weight:500;font-style:italic;color:var(--color-amber);line-height:1.25}
   .story,article {border-top:1px solid var(--color-line);padding-block:clamp(40px,6vw,80px)}
   h2,.next strong {font-size:clamp(1.75rem,3vw,2.75rem);letter-spacing:-.035em;line-height:1.1}
+  .spots {margin-top:48px}
+  .spots a {display:inline-flex;margin-top:16px;max-width:100%;padding-block:12px;white-space:normal}
   .project-plane {perspective:1400px}
   article {max-width:960px;margin:auto}
-  article > p, article :global(.gallery), article :global(.studio), article :global(.chess) {margin-top:26px}
+  article > p, article :global(.gallery), article :global(.studio) {margin-top:26px}
   dl,.frames {display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:26px}
   dl div {display:flex;flex-direction:column-reverse;justify-content:end}
   dt {font-size:.91rem;color:var(--color-muted)}

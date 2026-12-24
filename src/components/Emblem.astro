@@ -1,0 +1,74 @@
+---
+interface Props {id:string}
+const {id}=Astro.props
+const ink:Record<string,string>={gradeo:'#baa2ff',onectrl:'#5ecfff',studio:'#ffa475',a21:'#e7cfa7',londres:'#72e2cc',cevichess:'#f2caff'}
+---
+<span class="emblem" aria-hidden="true" style={{'--ink':ink[id]}}>
+  {id==='onectrl' ?
+    <span class="faces">
+      {['01','02','04'].map(n=><img src={'/images/projects/one-'+n+'.webp'} alt="" width="104" height="104"/>)}
+    </span> :
+    <svg viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+      <defs>
+        <linearGradient id={'light-'+id} x2="0.9" y2="1">
+          <stop stop-color="#fff6e9"/><stop offset=".45" stop-color="currentColor"/><stop offset="1" stop-color="#484171"/>
+        </linearGradient>
+      </defs>
+      {id==='gradeo' && <g transform="rotate(-13 48 48)">
+        <path d="M13 18 63 10 75 19V77L24 85 13 77Z" fill="#493b81"/>
+        <path d="M16 72 65 64 74 74 24 82Z" fill="#fff4e6"/>
+        <path d="M13 18 65 10V66L13 74Z" fill={'url(#light-gradeo)'}/>
+        <path stroke="#57478a" d="M24 19V70M34 31 55 28M34 39 47 37"/>
+        <circle cx="67" cy="61" r="21" fill="#1c193a" stroke="#fff0e0" stroke-width="4"/>
+        <path d="M67 61V48"/><path class="hand" d="M67 61 77 65" stroke="#ffba94"/>
+      </g>}
+      {id==='studio' && <g transform="rotate(-7 48 48)">
+        <rect x="10" y="35" width="76" height="48" rx="7" fill="#422437"/>
+        <path d="M41 48 60 58 41 70Z" fill={'url(#light-studio)'}/>
+        <g class="clap">
+          <path d="M10 22H86V35H10Z" fill={'url(#light-studio)'}/>
+          <path stroke="#39223a" stroke-width="6" d="M24 25 18 32M42 25 36 32M60 25 54 32M78 25 72 32"/>
+        </g>
+      </g>}
+      {id==='a21' && <g>
+        <path d="M5 66 47 46 91 66 47 88Z" fill="#614c46"/>
+        <path d="M16 35 56 18 79 29V65L39 83 16 71Z" fill="#282139"/>
+        <path d="M16 35 39 47V83L16 71Z" fill={'url(#light-a21)'}/>
+        <path d="M47 52 72 40V49L47 61ZM48 70V66L72 55V60Z" fill="#ffcc80"/>
+        <path class="roof" d="M9 30 56 10 87 24 39 45Z" fill={'url(#light-a21)'}/>
+      </g>}
+      {id==='londres' && <g>
+        <circle cx="48" cy="48" r="39" stroke-opacity=".45"/>
+        <circle cx="48" cy="48" r="32" fill="#102339"/>
+        {[9,24,42,20,34,16,9].map((h,i)=><path class="bar" style={{animationDelay:(-i*.23)+'s'}} d={'M'+(24+8*i)+' '+(48-h/2)+'v'+h} stroke-width="4.5"/>)}
+      </g>}
+      {id==='cevichess' && <g>
+        <path d="M7 72 45 54 89 71 49 91Z" fill="#493b70"/>
+        <path d="M26 71V62H31Q40 44 35 30L29 26V10H39V18H46V10H56V18H63V10H73V26L66 30Q61 44 70 62H75V71Z" fill={'url(#light-cevichess)'}/>
+        <path d="M35 30H66M31 62H70M41 36 39 54" stroke="#554276"/>
+        <g class="pawn" fill="#302640"><path d="M8 80Q8 73 13 72L16 59H26L29 72Q34 73 34 80Z"/><circle cx="21" cy="51" r="10"/></g>
+      </g>}
+    </svg>}
+</span>
+<style>
+  .emblem {position:relative;display:block;flex:none;width:clamp(48px,5.3vw,84px);aspect-ratio:1;color:var(--ink);perspective:220px;pointer-events:none}
+  .emblem::before {content:'';position:absolute;inset:-35%;background:radial-gradient(closest-side,currentColor,transparent);opacity:.22}
+  svg,.faces {display:block;position:relative;width:100%;height:100%;filter:drop-shadow(0 6px 8px #05041490)}
+  .faces img {position:absolute;inset:0;width:100%;height:100%;border-radius:50%;border:1px solid #8de5ff85;opacity:0}
+  .faces img:first-child {opacity:1}
+  @media(prefers-reduced-motion:no-preference){
+    svg,.faces {animation:float 5.2s ease-in-out infinite alternate}
+    .faces img:nth-child(2){animation:mood 10s infinite}
+    .faces img:nth-child(3){animation:mood 10s 4s infinite}
+    .hand {transform-origin:67px 61px;animation:turn 12s linear infinite}
+    .clap {transform-origin:10px 35px;animation:open 4s ease-in-out infinite}
+    .bar {transform-origin:center;animation:pulse 1.15s ease-in-out infinite alternate}
+    .roof,.pawn {animation:rise 3s ease-in-out infinite alternate}
+  }
+  @keyframes mood {0%,22%,100% {opacity:0} 4%,18% {opacity:1}}
+  @keyframes turn {to {transform:rotate(360deg)}}
+  @keyframes open {0%,70%,100% {transform:rotate(-15deg)} 80%,84% {transform:rotate(0)}}
+  @keyframes pulse {from {transform:scaleY(.4)} to {transform:scaleY(1.25)}}
+  @keyframes float {from {transform:translateY(-3px) rotateY(-13deg)} to {transform:translateY(3px) rotateY(12deg)}}
+  @keyframes rise {to {transform:translateY(-8px)}}
+</style>

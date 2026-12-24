@@ -1,4 +1,5 @@
 import { animate, paused, onMotionChange } from './motion'
+import { skyLayer } from './cosmos'
 import { journey } from './stageScenes'
 
 const {sin,cos,PI} = Math
@@ -16,6 +17,9 @@ function surfaces(rows:number,cols:number) {
   const knot = new Float32Array(rows*cols*4)
   const ring = new Float32Array(knot.length)
   const clifford = new Float32Array(knot.length)
+  const shell = new Float32Array(knot.length)
+  const flower = new Float32Array(knot.length)
+  const ribbon = new Float32Array(knot.length)
   const loop = new Float32Array(knot.length)
   for (let i=0;i<rows;i++) {
     const u=i*tau/rows
@@ -31,11 +35,17 @@ function surfaces(rows:number,cols:number) {
       const r=.68+.29*cos(v)
       ring.set([r*cos(u),r*sin(u),.29*sin(v),.45*sin(2*u)],k)
       clifford.set([.69*cos(u),.69*sin(u),.69*cos(v),.69*sin(v)],k)
+      const petal=.58+.17*cos(5*u)+.19*cos(v)
+      flower.set([petal*cos(u),petal*sin(u),.18*sin(v)+.24*sin(5*u),.3*cos(v)],k)
+      const belt=.83*cos(v)
+      shell.set([belt*cos(u),.83*sin(v),belt*sin(u),.14*cos(7*v+u)],k)
+      const band=.66+.29*cos(v)*cos(u)
+      ribbon.set([band*cos(u),band*sin(u),.41*cos(v)*sin(u)+.08*sin(v),.3*sin(2*u)],k)
       const twist=.66+.31*cos(v)*cos(3*u)
       loop.set([twist*cos(u),twist*sin(u),.32*cos(v)*sin(3*u)+.12*sin(v),.55*cos(3*u)],k)
     }
   }
-  return [knot,ring,clifford,loop,knot,loop,ring,clifford]
+  return [knot,ring,clifford,loop,flower,shell,ribbon,clifford]
 }
 
 export function ascii(canvas:HTMLCanvasElement) {
@@ -82,6 +92,8 @@ export function ascii(canvas:HTMLCanvasElement) {
   let width=0,height=0,radius=0,homeX=0,homeY=0,step=0,columns=0,rows=0
   let depth = new Float32Array()
   let x=0,y=0,mx=0,my=0,hover=0,power=0,time=0
+  const paintSky=skyLayer()
+  let position=journey, last=0
   let opening = root.classList.contains('entering')
   const start = performance.now()
   function skip() {
@@ -103,7 +115,10 @@ export function ascii(canvas:HTMLCanvasElement) {
     const elapsed=(performance.now()-start)/1000
     if (opening && (paused() || elapsed>=2.1)) skip()
     const reveal=opening ? smooth((elapsed-.55)/1.2) : 1
-    const scene=Math.min(shapes.length-1,paused()?Math.round(journey):journey)
+    const elapsedFrame=Math.min(.065,t-last)
+    last=t
+    position=paused()?Math.round(journey):mix(position,journey,1-Math.exp(-elapsedFrame*13))
+    const scene=Math.min(shapes.length-1,position)
     const away=smooth(scene*1.75)
     const i=Math.floor(scene), fraction=smooth(scene-i)
     const from=shapes[i],to=shapes[Math.min(i+1,shapes.length-1)]
@@ -142,6 +157,8 @@ export function ascii(canvas:HTMLCanvasElement) {
     }
 
     ctx.clearRect(0,0,width,height)
+    // Del fondo al frente: cielo, órbitas, sombra del volumen y glifos.
+    paintSky(ctx,width,height,t,scene,power*(x/width-.5),power*(y/height-.5))
     ctx.save()
     ctx.translate(cx,cy)
     ctx.globalAlpha=opacity*reveal
@@ -173,7 +190,8 @@ export function ascii(canvas:HTMLCanvasElement) {
       ctx.restore()
     }
     const glow=ctx.createRadialGradient(0,0,0,0,0,size*1.3)
-    glow.addColorStop(0,'#55379888')
+    glow.addColorStop(0,'#221741dc')
+    glow.addColorStop(.59,'#32215e99')
     glow.addColorStop(1,'#3922a000')
     ctx.fillStyle=glow
     ctx.fillRect(-size*1.3,-size*1.3,size*2.6,size*2.6)

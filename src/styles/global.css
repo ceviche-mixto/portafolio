@@ -123,7 +123,7 @@ html:has(.lightbox[open]) {overflow:hidden}
 .lightbox .dismiss:hover {background:var(--color-hud)}
 .lightbox .magnify {left:3vw;right:auto;color:var(--color-ivory);border:1px solid var(--color-muted);background:var(--color-panel)}
 .lightbox .magnify:hover {color:var(--color-hud)}
-.hover-preview {position:fixed;top:0;left:0;pointer-events:none;z-index:5;opacity:0;width:280px;height:180px;object-fit:contain;background:var(--color-panel);border:1px solid var(--color-line);border-radius:8px;box-shadow:0 18px 32px #0006;scale:.87}
+.hover-preview {position:fixed;top:0;left:0;pointer-events:none;z-index:5;opacity:0;width:280px;height:180px;object-fit:contain;filter:drop-shadow(0 14px 22px #0007);scale:.87}
 .hover-preview.visible {opacity:1;scale:1}
 .skeleton {background:linear-gradient(100deg,#171c28 25%,#283246 50%,#171c28 75%) 0 0 / 280% 100%;}
 @media(prefers-reduced-motion:no-preference) {
@@ -199,18 +199,18 @@ html:has(.lightbox[open]) {overflow:hidden}
   .hero .actions,.place {justify-content:start}
   #name {font-size:min(7vw,12svh)}
 }
-[data-tilt] {
-  border: 1px solid transparent;
-  border-radius: 16px;
-  background: linear-gradient(var(--color-panel) 0 0) padding-box, var(--color-line) border-box;
+.project-heading {display:flex;align-items:center;gap:clamp(8px,1.4vw,22px)}
+.project-heading :is(h1,h2) {min-width:0;overflow-wrap:break-word}
+@media(max-width:800px){[data-project] .project-heading {justify-content:center}}
+[data-tilt] {position:relative;isolation:isolate}
+[data-tilt]::before {
+  content:'';position:absolute;inset:5%;pointer-events:none;z-index:-1;
+  background:radial-gradient(ellipse at var(--x,50%) var(--y,50%),#7864ec36,transparent 70%);
 }
+.zoomable img {filter:drop-shadow(0 12px 20px #06041855)}
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .perspective { perspective: 1000px; }
   [data-tilt] { transform-style: preserve-3d; }
-  [data-tilt]:hover {
-    background: linear-gradient(var(--color-panel) 0 0) padding-box,
-      radial-gradient(320px circle at var(--x,50%) var(--y,50%), var(--color-hud), var(--color-line)) border-box;
-  }
   .lift { transform: translateZ(14px); }
 }
 .choices { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:14px; }

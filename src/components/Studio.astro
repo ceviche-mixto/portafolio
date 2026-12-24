@@ -2,26 +2,45 @@
 import type {Language} from '../lib/site'
 interface Props { lang:Language }
 const es=Astro.props.lang==='es'
+const clips=[
+  ['farmacia','OneCtrl · Farmacia','farmacia.webp'],
+  ['luz','La cuarta luz','luz.webp'],
+  ['demo','OneCtrl · Demo','demo.webp'],
+  ['midnight','Alba · Midnight Bylaws','midnight.webp'],
+  ['arcade','OneCtrl · Arcade','arcade.webp'],
+  ['coco','OneCtrl · Coco','coco.webp'],
+  ['studio','A21','astra-00.webp']
+]
+const base='/images/projects/'
 ---
 <div class="studio">
   <div class="perspective">
     <div data-tilt class="monitor">
-      <video muted loop playsinline controls src="/images/projects/studio-360.mp4" poster="/images/projects/astra-00.webp" width="360" height="640"
-        aria-label={es?'Fotograma del render de A21':'A21 render frame'} class="lift skeleton"></video>
+      <video muted loop playsinline controls preload="metadata" src={base+clips[0][0]+'-360.mp4'} poster={base+clips[0][2]} width="360" height="640"
+        aria-label={clips[0][1]} class="lift skeleton"></video>
     </div>
   </div>
   <div>
-    <p>{es?'Vista previa':'Preview'}</p>
-    <div class="choices" role="group" aria-label={es?'Calidad de vista previa':'Preview quality'}>
+    <div class="reels" role="group" aria-label={es?'Elegir clip':'Select clip'}>
+      {clips.map(([id,title,poster],i)=><button data-fps={['luz','midnight'].includes(id)?24:30} data-clip={id} aria-pressed={i===0}>
+        <img src={base+poster} alt="" loading="lazy" width="32" height="44"/>
+        <span>{title}</span>
+      </button>)}
+    </div>
+    <p class="credit">{es?'La cuarta luz · Para este corto de Midnight Bylaws usé Super Motion Studio en parte del proceso de producción.':'La cuarta luz · I used Super Motion Studio for part of the production of this Midnight Bylaws short.'}</p>
+    <div class="choices" role="group" aria-label={es?'Reproducción':'Playback'}>
+      <button data-audio aria-pressed="false">{es?'Sonido':'Sound'}</button>
       {[360,540].map(size=><button data-size={size} aria-pressed={size===360}>{size}p</button>)}
     </div>
-    <label for="frame">{es?'Cuadro':'Frame'} <span id="frame-id">000</span> / 450</label>
-    <input type="range" min="0" max="450" value="0" id="frame"/>
+    <label for="frame">{es?'Cuadro':'Frame'} <span id="frame-id">000</span> / <span id="total">720</span></label>
+    <input type="range" min="0" max="720" value="0" id="frame"/>
     <p id="timecode">0.00 s</p>
+    <div id="chapters" hidden>
     <p id="scene">{es?'Trazo':'Drawing'}</p>
     <div class="choices" role="group" aria-label={es?'Escenas':'Scenes'}>
       {(es?['Trazo','Sol','Interior','Cierre']:['Drawing','Sun','Interior','End']).map((name,i)=>
         <button data-start={[0,84,186,366][i]} aria-pressed={i===0}>{name}</button>)}
+    </div>
     </div>
     <span role="status" class="text-amber" data-video-error={es?'No se pudo cargar el video.':'Video unavailable.'}></span>
   </div>
@@ -30,20 +49,30 @@ const es=Astro.props.lang==='es'
   import {paused} from '../scripts/motion'
   const video = document.querySelector<HTMLVideoElement>('.studio video')!
   const frame = document.querySelector<HTMLInputElement>('#frame')!
+  const audio=document.querySelector<HTMLButtonElement>('[data-audio]')!
+  const syncAudio=()=>audio.setAttribute('aria-pressed',String(!video.muted && video.volume>0))
+  video.addEventListener('volumechange',syncAudio)
+  audio.addEventListener('click',()=>{
+    video.muted=!video.muted && video.volume>0
+    if (!video.muted && video.volume===0) video.volume=1
+  })
   const presets = document.querySelectorAll<HTMLButtonElement>('[data-size]')
   const scenes = [...document.querySelectorAll<HTMLButtonElement>('[data-start]')]
   const error = document.querySelector<HTMLElement>('[data-video-error]')!
+  const clips = [...document.querySelectorAll<HTMLButtonElement>('[data-clip]')]
+  const chapters = document.querySelector<HTMLElement>('#chapters')!
+  let selected=clips[0], size='360'
   let resume = false
+  let fps=Number(selected.dataset.fps)
   function seek() {
-    // 450 marca el final de los 15 segundos. El último cuadro se indexa con 449.
-    if (video.readyState >= 1) video.currentTime = Math.min(449,frame.valueAsNumber)/30
+    if (video.readyState >= 1) video.currentTime = Math.min(Number(frame.max)-1,frame.valueAsNumber)/fps
   }
   function update() {
     const index=frame.valueAsNumber
     const scene=scenes.filter(button=>Number(button.dataset.start)<=index).pop()!
     scenes.forEach(b=>b.setAttribute('aria-pressed',String(scene===b)))
     document.querySelector('#frame-id')!.textContent=String(index).padStart(3,'0')
-    document.querySelector('#timecode')!.textContent=(index/30).toFixed(2)+' s'
+    document.querySelector('#timecode')!.textContent=(index/fps).toFixed(2)+' s'
     document.querySelector('#scene')!.textContent=scene.textContent
   }
   function scrub() {
@@ -51,25 +80,51 @@ const es=Astro.props.lang==='es'
     seek()
     update()
   }
-  video.addEventListener('loadedmetadata',()=>{
+  function metadata() {
+    frame.max=String(Math.round(video.duration*fps))
+    document.querySelector('#total')!.textContent=frame.max
     if (frame.valueAsNumber) seek()
+    update()
     if (resume && !paused()) video.play().catch(()=>{})
-  })
+    resume=false
+  }
+  video.addEventListener('loadedmetadata',metadata)
+  if (video.readyState>=1) metadata()
   video.addEventListener('timeupdate',()=>{
-    if (!video.paused) {
-      frame.value=String(Math.floor(video.currentTime*30))
-      update()
-    }
+    if (!video.readyState || video.seeking) return
+    const index=Math.floor(video.currentTime*fps+.0001)
+    // El extremo derecho del deslizador representa el final del último cuadro.
+    if (video.paused && frame.value===frame.max && index===Number(frame.max)-1) return
+    frame.value=String(index)
+    update()
   })
   video.addEventListener('error',()=>{error.textContent=error.dataset.videoError!})
-  presets.forEach(button=>button.addEventListener('click',()=>{
-    resume=!video.paused
+  function loadClip() {
     error.textContent=''
     video.classList.add('skeleton')
-    video.src='/images/projects/studio-'+button.dataset.size+'.mp4'
-    video.autoplay=resume
-    presets.forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
+    video.autoplay=resume && !paused()
+    video.src='/images/projects/'+selected.dataset.clip+'-'+size+'.mp4'
     video.load()
+  }
+  clips.forEach(button=>button.addEventListener('click',()=>{
+    if (selected===button) return
+    selected=button
+    fps=Number(button.dataset.fps)
+    clips.forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
+    chapters.hidden=button.dataset.clip!=='studio'
+    audio.hidden=!chapters.hidden
+    frame.value='0'
+    video.poster=button.querySelector('img')!.src
+    video.setAttribute('aria-label',button.textContent!.trim())
+    resume=!paused()
+    loadClip()
+  }))
+  presets.forEach(button=>button.addEventListener('click',()=>{
+    if (size===button.dataset.size) return
+    resume=!video.paused
+    size=button.dataset.size!
+    presets.forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
+    loadClip()
   }))
   scenes.forEach(button=>button.addEventListener('click',()=>{
     frame.value=button.dataset.start!
@@ -79,6 +134,12 @@ const es=Astro.props.lang==='es'
 </script>
 <style>
   .studio { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1.15fr); align-items:center; gap:20px; }
+  .credit {margin-top:18px;color:var(--color-muted);line-height:1.55;font-size:.94rem}
+  .reels {display:grid;gap:5px;grid-template-columns:repeat(auto-fit,minmax(min(174px,100%),1fr))}
+  .reels button {display:flex;align-items:center;gap:9px;padding:5px;text-align:left;border-radius:9px;border:1px solid var(--color-line);font-size:.89rem}
+  .reels button[aria-pressed=true],.reels button:hover {border-color:var(--color-hud);color:var(--color-hud);background:#ffba940c}
+  .reels img {width:32px;height:44px;object-fit:cover;border-radius:5px}
+  @media(max-width:510px){.reels{grid-template-columns:1fr 1fr}.reels button{font-size:.78rem;gap:5px}}
   .monitor { padding:6px;max-width:320px;margin:auto; }
   video { width:100%; aspect-ratio:9/16; border-radius:10px; }
   label { display:block; margin-top:22px; }

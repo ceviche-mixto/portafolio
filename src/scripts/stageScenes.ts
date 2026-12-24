@@ -31,7 +31,9 @@ function update() {
   rule.style.transform = 'scaleX('+Math.min(1,y/stops[end])+')'
 
   projects.forEach((project,n) => {
-    const d = Math.min(1,Math.abs(journey-n-1))
+    const offset=Math.max(-1,Math.min(1,n+1-journey))
+    const d=Math.abs(offset)
+    project.style.setProperty('--phase',String(paused()?0:offset*d))
     project.style.setProperty('--distance',String(paused() ? 0 : d*d))
   })
   const position = Math.round(journey)
@@ -66,8 +68,15 @@ window.addEventListener('hashchange',()=>{
 onMotionChange(update)
 
 function advance(delta: number, horizontal = false) {
-  let next = current + delta
-  if (horizontal && current > 0 && current < end) {
+  // Al cerrar el zoom móvil el navegador puede centrar la captura enfocada.
+  // Las flechas continúan desde ese proyecto si el foco sigue a la vista.
+  const focus=document.activeElement
+  const owner=focus?.closest<HTMLElement>('[data-project]')
+  const box=owner && focus?.getBoundingClientRect()
+  const origin=owner && box && box.bottom>0 && box.top<innerHeight
+    ? projects.indexOf(owner)+1 : current
+  let next = origin + delta
+  if (horizontal && origin > 0 && origin < end) {
     if (next === 0) next = end-1
     if (next === end) next = 1
   }

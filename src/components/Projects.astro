@@ -1,6 +1,7 @@
 ---
 import type {Language} from '../lib/site'
 import {projects,projectPath} from '../lib/projects'
+import Emblem from './Emblem.astro'
 import Icon from './Icon.astro'
 interface Props { lang: Language }
 const {lang} = Astro.props
@@ -20,17 +21,17 @@ const list = projects(lang)
     {list.map(({id,name,type,summary,images,video})=>(
       <article id={id} data-project={id} aria-labelledby={id+'-title'}>
         <div class="copy">
-          <h2 id={id+'-title'} tabindex="-1"><a href={projectPath(lang,id)} data-preview={'/images/projects/'+(images[1]??images[0])}>{name}</a></h2>
+          <div class="project-heading"><Emblem {id}/><h2 id={id+'-title'} tabindex="-1"><a href={projectPath(lang,id)} data-preview={'/images/projects/'+(images[1]??images[0])}>{name}</a></h2></div>
           <p class="type">{type}</p>
           <p class="summary">{summary}</p>
           <div class="actions">
           <a class="button primary" href={projectPath(lang,id)}>{es?'Ver proyecto':'View project'} <Icon name="right"/></a>
-          <a class="button" href={projectPath(lang,id)+'#demo'}>{es?'Probar demo':'Try demo'}</a>
+          <a class="button" href={projectPath(lang,id)+'#demo'}>{id==='studio'?(es?'Ver videos':'Watch videos'):(es?'Ver detalles':'See details')}</a>
           </div>
         </div>
         <div class="perspective">
           <div data-tilt class="exhibit">
-            {video && <video class="skeleton" data-src={'/images/projects/'+video} poster={'/images/projects/'+images[0]}
+            {video && <video class="skeleton" src={'/images/projects/'+video} poster={'/images/projects/'+images[0]}
               muted loop playsinline controls={id==='studio'} disablepictureinpicture={id!=='studio'} preload="none" aria-label={name} width="640" height="400"></video>}
             {images.map((src,j)=>!(video && j===0) && <button class="zoomable" hidden={j!==0}><img class="lift skeleton" width="1440" height="900"
               src={'/images/projects/'+src} loading="lazy" alt={name+' · '+(j+1)} /></button>)}
@@ -76,7 +77,7 @@ const list = projects(lang)
   .type {color:var(--color-amber);font-size:1rem;margin:16px 0}
   .actions {margin-top:clamp(18px,3.6vh,36px);flex-wrap:wrap}
   .perspective {min-width:0}
-  .exhibit {height:min(53svh,33vw);display:grid;place-items:center;background:none;border:none}
+  .exhibit {grid-template:minmax(0,1fr)/minmax(0,1fr);height:min(53svh,33vw);display:grid;place-items:center;background:none;border:none}
   .zoomable,video,img {width:auto;max-width:100%;max-height:100%;min-height:0;object-fit:contain;border-radius:10px}
   .zoomable:not([hidden]) {height:100%;display:grid;place-items:center}
   .zoomable img {height:100%;width:100%}
@@ -84,11 +85,17 @@ const list = projects(lang)
   video {height:100%}
   [data-project="studio"] video {aspect-ratio:9/16}
   [data-project="cevichess"] video {aspect-ratio:1}
-  [data-project="londres"] video {aspect-ratio:1120/606;height:auto}
+  [data-project="studio"] .zoomable img {width:auto;max-width:100%}
   .swap {display:flex;gap:14px;align-items:center;justify-content:center;margin:10px auto 0;padding-inline:12px}
   @media(prefers-reduced-motion:no-preference) {
-    .copy {translate:0 calc(28px * var(--distance,0))}
-    .perspective {transform:perspective(1300px) translateZ(calc(-165px * var(--distance,0))) rotateX(calc(9deg * var(--distance,0)))}
+    article {--side:1}
+    article:nth-of-type(even) {--side:-1}
+    .copy {translate:calc(-1 * min(3vw,34px) * var(--side) * var(--distance,0)) calc(40px * var(--phase,0))}
+    .exhibit {opacity:calc(1 - .46 * var(--distance,0))}
+    article:focus-within .exhibit {opacity:1}
+    .exhibit > video:not([hidden]),.exhibit > .zoomable:not([hidden]) img {animation:swap-in .45s var(--ease)}
+    @keyframes swap-in {from{opacity:.35;scale:.96;translate:0 10px}}
+    .perspective {transform:perspective(1300px) translateZ(calc(-165px * var(--distance,0))) rotateX(calc(9deg * var(--phase,0))) rotateY(calc(-12deg * var(--side) * var(--distance,0)))}
   }
   @media(max-width:1120px) {
     .index a {display:none}
@@ -99,8 +106,8 @@ const list = projects(lang)
     .showcase {--index:48px}
     article,article:nth-of-type(even) {grid-template-columns:100%;gap:16px;align-content:center;padding-block:42px}
     .perspective {grid-row:1}
-    .exhibit {height:min(34svh,54vw)}
-    .copy {text-align:center;justify-self:center}
+    .exhibit {grid-template:minmax(0,1fr)/minmax(0,1fr);height:min(34svh,54vw)}
+    .copy {translate:0 calc(22px * var(--phase,0));text-align:center;justify-self:center}
     h2 {font-size:clamp(2rem,8.5vw,3rem)}
     .type {font-size:.94rem;margin:10px 0}
     .actions {justify-content:center}

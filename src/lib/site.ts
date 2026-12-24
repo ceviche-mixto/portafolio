@@ -2,7 +2,7 @@ export type Language = 'es' | 'en'
 
 export const profile = {
   name: 'Giancarlo Larios',
-  role: { es: 'Desarrollador de software', en: 'Software developer' },
+  role: { es: 'Desarrollador de software · DevOps', en: 'Software developer · DevOps' },
   location: { es: 'Chiclayo, Perú', en: 'Chiclayo, Peru' },
   work: { es: 'Remoto / Híbrido', en: 'Remote / Hybrid' },
   email: 'giancarlolarios123@gmail.com',

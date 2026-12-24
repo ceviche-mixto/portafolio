@@ -148,6 +148,9 @@ async function home(page,tag,path,mobile,errors) {
   assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'giancarlolarios123@gmail.com')
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.locator('.brand').click()
+  // Esperar a que el salto de ancla haya dibujado la escena estática.
+  await page.waitForFunction(()=>scrollY===0)
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
   const frozen=await page.locator('canvas').evaluate(c=>c.toDataURL())
   await page.waitForTimeout(160)
   assert.ok(await page.locator('canvas').evaluate((c,f)=>c.toDataURL()===f,frozen))
@@ -181,7 +184,7 @@ async function study(page,tag,id,path,errors) {
     assert.equal(await button.getAttribute('aria-pressed'),'true')
     assert.ok(await page.locator('.gallery img').nth(i).isVisible())
     await page.locator('.gallery img').nth(i).evaluate(el=>el.decode())
-    await zoom(page,page.locator('.gallery .zoomable').nth(i),['outside','button','escape'][i])
+    await zoom(page,page.locator('.gallery .zoomable').nth(i),['outside','button','escape'][i%3])
   }
   if(id==='gradeo'){
     await page.locator('[data-example="Ana García"]').click()
@@ -191,7 +194,20 @@ async function study(page,tag,id,path,errors) {
     await page.fill('#query','zzzz')
     assert.equal(await page.locator('.results p').count(),0)
   }
+  if(id==='onectrl'){
+    assert.equal(await page.locator('video').count(),0)
+    assert.equal(await page.locator('.spots a').getAttribute('href'),path+'studio#demo')
+  }
+  if(id==='londres') assert.equal(await page.locator('video').count(),0)
   if(id==='studio'){
+    assert.equal(await page.locator('[data-clip]').first().getAttribute('data-clip'),'farmacia')
+    const audio=page.locator('[data-audio]')
+    await audio.click()
+    assert.equal(await page.locator('.studio video').evaluate(v=>v.muted),false)
+    await audio.click()
+    await page.locator('[data-clip="studio"]').click()
+    assert.ok(await audio.isHidden())
+    await page.waitForFunction(()=>document.querySelector('#frame').max==='450')
     await page.locator('[data-start="186"]').click()
     await page.locator('[data-size="540"]').click()
     await page.waitForFunction(()=>{
@@ -200,13 +216,21 @@ async function study(page,tag,id,path,errors) {
     })
     await page.locator('#frame').press('End')
     assert.equal(await page.locator('#frame-id').textContent(),'450')
+    for(const key of ['farmacia','luz','demo','midnight','arcade','coco']){
+      const fps=['luz','midnight'].includes(key)?24:30
+      await page.locator('[data-clip="'+key+'"]').click()
+      await page.waitForFunction(({key,fps})=>{
+        const v=document.querySelector('.studio video')
+        return v.readyState>=2 && v.currentSrc.includes('/'+key+'-') &&
+          +document.querySelector('#frame').max===Math.round(v.duration*fps)
+      },{key,fps})
+      await page.locator('.studio video').evaluate(v=>{v.pause(); v.currentTime=4})
+      await page.waitForFunction(fps=>Number(document.querySelector('#frame-id').textContent)===4*fps,fps)
+    }
   }
   if(id==='cevichess') {
-    for(const [n,move] of [[10,'Bd3'],[17,'Rd8#'],[6,'Qb3']]){
-      await page.locator('[data-position="'+n+'"]').click()
-      assert.equal(await page.locator('.chess b:visible').innerText(),move)
-      await zoom(page,page.locator('.board .zoomable:visible'),'escape')
-    }
+    assert.equal(await page.locator('.puzzle,.squares,[data-position]').count(),0)
+    assert.match(await page.locator('main').innerText(),/PeSTO/)
   }
   await page.locator('.next').scrollIntoViewIfNeeded()
   assert.ok(await page.evaluate(()=>scrollY>0))
@@ -263,7 +287,7 @@ async function check(lang,width,height) {
             return external ? link.target!=='_blank' || !link.relList.contains('noopener') : !!link.target
           }).map(a=>a.href),
           ...[...document.querySelectorAll('video')].filter(v=>v.controls!==!!v.closest('.studio,[data-project="studio"]') || !v.loop || !v.muted || !v.playsInline).map(v=>v.outerHTML),
-          ...[...document.querySelectorAll('main img:not(.zoomable img)')].map(img=>img.src)
+          ...[...document.querySelectorAll('main img:not(.zoomable img,.faces img[alt=""],[data-clip] img[alt=""])')].map(img=>img.src)
         ]),[])
         if(id==='home') await home(page,tag,path,mobile,errors)
         else if(id==='cv') await cv(page,tag,lang,errors)

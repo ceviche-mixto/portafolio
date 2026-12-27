@@ -39,9 +39,13 @@ export function animate(element: Element, draw: (seconds: number) => void) {
   let previous = 0
   let seconds = 0
   function tick(now: number) {
-    seconds += Math.min(48, now - previous) / 1000
+    // Mantener la última órbita debajo del muñeco. Al retirar la cortina
+    // se reanuda el giro sin acumular los segundos de la transición.
+    if (!document.documentElement.classList.contains('poof-active')) {
+      seconds += Math.min(48, now - previous) / 1000
+      draw(seconds)
+    }
     previous = now
-    draw(seconds)
     frame = requestAnimationFrame(tick)
   }
   function sync() {

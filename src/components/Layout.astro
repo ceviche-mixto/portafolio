@@ -4,7 +4,9 @@ import font from '@fontsource-variable/manrope/files/manrope-latin-wght-normal.w
 import italic from '@fontsource/bodoni-moda/files/bodoni-moda-latin-500-italic.woff2?url'
 import Icon from './Icon.astro'
 import '../styles/global.css'
+import '../styles/portal.css'
 import Brand from './Brand.astro'
+import BootIntro from './motion/BootIntro.astro'
 import LanguageLinks from './LanguageLinks.astro'
 interface Props { lang: Language, title: string, description: string, paths?: Record<Language,string> }
 const {lang,title,description,paths} = Astro.props
@@ -17,6 +19,20 @@ const home = paths ? (es ? '/' : '/en') : ''
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#090918" />
+    <script is:inline>
+      // Cubrir el documento nuevo antes de pintar el fondo o resolver el ancla.
+      try {
+        const trip = JSON.parse(sessionStorage.getItem('gl-trip') || 'null')
+        sessionStorage.removeItem('gl-trip')
+        const root = document.documentElement
+        if (trip && trip.url === location.href && Date.now() - trip.time < 15000 &&
+            !sessionStorage.getItem('gl-pause') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          root.dataset.arrival = trip.kind
+          setTimeout(() => delete root.dataset.arrival, 4000)
+        }
+      } catch {}
+    </script>
+    {!paths && <BootIntro />}
     <meta name="description" content={description} />
     <link rel="alternate" hreflang="es" href={paths?.es ?? '/'} />
     <link rel="alternate" hreflang="en" href={paths?.en ?? '/en'} />
@@ -56,6 +72,7 @@ const home = paths ? (es ? '/' : '/en') : ''
       import '../scripts/magnetic'
       import '../scripts/card25d'
       import '../scripts/media'
+      import '../scripts/portal'
     </script>
   </body>
 </html>

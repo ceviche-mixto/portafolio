@@ -35,6 +35,12 @@ for (const video of document.querySelectorAll('video')) {
   let resume = true
   const sync = () => {
     const active = visible && !video.hidden && !document.hidden && !paused()
+    // El póster y el cielo estático ya cubren el fondo. Evitar arrancar los
+    // decodificadores de vídeo a la vez que se aleja la cámara de la boca.
+    if (active && document.documentElement.dataset.arrival==='poof') {
+      document.addEventListener('poof-end',sync,{once:true})
+      return
+    }
     if (active && video.dataset.src && !video.src) video.src = video.dataset.src
     if (!active) {
       if (video.controls && !video.autoplay && video.paused) return

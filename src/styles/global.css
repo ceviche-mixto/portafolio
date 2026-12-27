@@ -71,17 +71,44 @@ header { position:sticky;top:0;z-index:3 }
 nav {gap:clamp(20px,3vw,48px)}
 nav a {gap:8px;font-weight:550;font-size:.96rem}
 .hero,#trayectoria {display:grid;align-items:center;min-height:calc(100svh - var(--head) - var(--foot))}
+.hero {
+  --room:calc(100svh - var(--head) - var(--foot));
+  --puppet:min(40svh,45vw,460px,calc(var(--room) - min(11.4vw,17svh,196px) - 162px));
+  position:relative;justify-items:center;align-content:center;
+  grid-template-columns:100%;text-align:center;
+}
+.identity {margin-top:clamp(14px,2.25svh,30px);position:relative}
+.identity::before {
+  content:"";position:absolute;inset:-18% 0 -12%;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse min(62vw,420px) 54% at 50% 31%,#090918c9,transparent);
+}
+.hero .actions,.hero .place {justify-content:center}
 #trayectoria {padding-block:8svh}
+/* En WebKit la perspectiva de las capturas que esperan fuera de plano
+   puede ensanchar el documento incluso si la portada está bloqueada. */
+#proyectos {overflow-x:clip}
 .staged main {padding-bottom:var(--foot)}
 h1,h2 {font-weight:650;letter-spacing:-.04em;line-height:1.05;text-wrap:balance}
-#name {font-size:clamp(3rem,min(7.5vw,13svh),6rem);line-height:1;font-weight:600}
+#name {
+  display:flex;align-items:baseline;justify-content:center;gap:.21em;
+  font-size:min(11.4vw,17svh,196px);line-height:1;font-weight:650;
+  margin-bottom:1.1svh;
+}
+#name .period {font:600 1em/1 Manrope,sans-serif}
+.lettering {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.entering #name > :not(canvas),#name.painted > :not(canvas) {opacity:0}
+@media(forced-colors:active) {
+  #name.painted > :not(canvas) {opacity:1}
+  .lettering {display:none}
+}
 em,.interlude span:nth-child(2) {font:italic 500 1em/1 Bodoni,serif;letter-spacing:-.04em}
 h2 {font-size:clamp(2.1rem,4vw,3.6rem)}
 .period,.place svg {color:var(--color-hud)}
-.role {margin-top:clamp(16px,3svh,32px);font-size:clamp(1.35rem,2vw,2rem);letter-spacing:-.035em;font-weight:500}
-.place {color:var(--color-muted);gap:.55em;margin-top:7px;font-size:clamp(.92rem,1.24vw,1.125rem)}
+.role {font-size:clamp(1rem,1.42vw,1.38rem);letter-spacing:-.025em;font-weight:550;line-height:1.32}
+.place {color:var(--color-muted);gap:.55em;margin-top:4px;font-size:clamp(.82rem,1vw,.95rem)}
 .place svg {width:1.1em}
 .actions {gap:14px;margin-top:clamp(24px,4.6svh,46px)}
+.hero .actions {margin-top:clamp(16px,2.7svh,30px)}
 .button {
   position:relative;overflow:hidden;min-height:54px;padding:0 clamp(18px,1.75vw,28px);
   gap:clamp(10px,1.55vw,24px);border-radius:40px;border:1px solid #aaa3c499;
@@ -91,6 +118,7 @@ h2 {font-size:clamp(2.1rem,4vw,3.6rem)}
 .primary {background:var(--color-hud);border-color:transparent;color:var(--color-obsidian)}
 .primary:hover {background:var(--color-amber)}
 .deck {position:fixed;bottom:0;left:0;right:0;height:var(--foot);gap:14px;z-index:2}
+.staged:not(.show-deck) .deck {visibility:hidden;opacity:0;pointer-events:none;translate:0 12px}
 .deck::before {content:'';position:absolute;inset:-16px -10vw 0;z-index:-1;pointer-events:none}
 .scrolled .deck::before {background:linear-gradient(transparent,var(--color-obsidian) 30%)}
 .deck nav {gap:4px;margin-left:-12px}
@@ -130,15 +158,14 @@ html:has(.lightbox[open]) {overflow:hidden}
   .skeleton {animation:loading 1.5s linear infinite}
   @keyframes loading {to {background-position:155% 0}}
   html:not(.still) {scroll-behavior:smooth}
-  @view-transition {navigation:auto}
-  ::view-transition-old(root) {animation:leave .25s ease-in both}
-  ::view-transition-new(root) {animation:arrival .45s var(--ease) both}
-  @keyframes leave {to {opacity:0;scale:1.025}}
+  .deck {transition:opacity .36s,translate .48s var(--ease),visibility .36s}
   @keyframes arrival {from {opacity:0;translate:0 12px}}
-  .entering :is(.identity > *,header,.deck) {animation:unfold 1.05s var(--ease) .7s backwards}
-  .entering .role {animation-delay:.84s}
-  .entering .place {animation-delay:.9s}
-  .entering .actions,.entering .deck {animation-delay:1s}
+  .entering .sky {opacity:var(--dawn,0);transform:scale(calc(1.08 - .08 * var(--dawn,0)));transform-origin:73% 57%}
+  .entering:not(.performing) :is(.identity,header,.portrait) {opacity:0}
+  .performing :is(.identity > *,header) {animation:unfold .74s var(--ease) .85s backwards}
+  .performing .role {animation-delay:2.21s}
+  .performing .place {animation-delay:2.33s}
+  .performing .actions {animation-delay:2.45s}
   @keyframes unfold {from {opacity:0;transform:translateY(24px);filter:blur(7px)}}
   .lightbox[open] img {animation:arrival .32s var(--ease)}
   .sky::after {transition:background-color .55s}
@@ -169,35 +196,52 @@ html:has(.lightbox[open]) {overflow:hidden}
   .button svg {width:17px}
   .actions {gap:8px}
   .sky::after {background:linear-gradient(transparent 30%,#090918dd 60%,#090918)}
-  .hero {grid-template-rows:minmax(150px,1fr) auto}
-  .identity {text-align:center;grid-row:2;padding-bottom:3svh}
-  #name {font-size:clamp(3rem,min(16vw,8.8svh),5rem)}
-  .role {margin-top:14px;font-size:clamp(1.18rem,5.6vw,1.65rem)}
-  .place {margin-top:3px;font-size:clamp(.8rem,3.66vw,1rem)}
+  .hero {--puppet:min(37svh,76vw,380px,calc(var(--room) - min(40.4vw,20.8svh,208px) - 154px))}
+  .identity {margin-top:2.6svh}
+  #name {flex-direction:column;align-items:center;gap:0;font-size:min(20.2vw,10.4svh,104px);margin-bottom:1.8svh}
+  #name em {line-height:.96}
+  .role {font-size:clamp(.95rem,4.15vw,1.15rem)}
+  .place {margin-top:3px;font-size:clamp(.77rem,3.4vw,.94rem)}
   .actions {margin-top:2.8svh}
-  .hero .actions,.place {justify-content:center}
   .interlude {padding-block:12svh;text-align:center;justify-content:center;font-size:7.5vw}
 }
 @media(max-height:600px) {
   :root {--head:56px;--foot:54px}
   .bar {flex-wrap:nowrap}
   header nav {width:auto;order:0;gap:16px}
-  .role,.place,.actions {margin-top:6px}
-  .role {font-size:1.1rem}
-  .place {font-size:.82rem}
+  .hero {--puppet:max(98px,min(31svh,70vw,calc(var(--room) - 20.8svh - 131px)))}
+  .identity {margin-top:1.7svh}
+  .hero .actions {margin-top:2svh}
+  .role {font-size:.94rem}
+  .place {font-size:.77rem;margin-top:2px}
   .button {min-height:44px;padding-inline:12px}
-  .identity {padding-bottom:6px}
 }
 @media(max-height:600px) and (max-width:740px) {
   :root {--head:88px}
   .bar {flex-wrap:wrap}
   header nav {order:3;width:100%}
 }
-@media(max-height:550px) and (min-width:560px) {
-  .hero {grid-template-rows:auto}
-  .identity {grid-row:1;text-align:left}
-  .hero .actions,.place {justify-content:start}
-  #name {font-size:min(7vw,12svh)}
+@media(max-height:565px) and (min-width:500px) {
+  .hero {--puppet:min(38svh,calc(100svh - var(--head) - var(--foot) - 16svh - 103px))}
+  #name {flex-direction:row;gap:.21em;font-size:15svh;margin-bottom:0}
+  .hero .button {padding-inline:9px;font-size:.85rem}
+  .identity {margin-top:5px}
+  .hero .actions {margin-top:5px}
+}
+@media(max-height:410px) and (min-width:500px) {
+  .identity :is(.place,.role) {display:inline-flex;vertical-align:middle;font-size:.78rem;margin:0 5px}
+  .hero {--puppet:max(92px,min(40svh,calc(100svh - var(--head) - var(--foot) - 16svh - 80px)))}
+  #name {font-size:14svh}
+  .identity {margin-top:1px}
+  .hero .actions {margin-top:3px}
+}
+@media(max-height:380px) and (min-width:500px) and (max-width:740px) {
+  :root.staged {--head:48px;--foot:44px}
+  .staged .bar {flex-wrap:nowrap}
+  .staged .brand {font-size:clamp(.72rem,2.35vw,.94rem);gap:6px}
+  .staged .brand svg {width:25px}
+  .staged header nav {width:auto;order:0;gap:1.5vw}
+  .staged header nav a {font-size:clamp(.75rem,2.35vw,.86rem)}
 }
 .project-heading {display:flex;align-items:center;gap:clamp(8px,1.4vw,22px)}
 .project-heading :is(h1,h2) {min-width:0;overflow-wrap:break-word}

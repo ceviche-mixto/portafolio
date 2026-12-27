@@ -1,7 +1,7 @@
 ---
 import { profile, type Language } from '../lib/site'
 import AsciiCanvas from './motion/AsciiCanvas.astro'
-import BootIntro from './motion/BootIntro.astro'
+import Puppet from './motion/Puppet.astro'
 import Icon from './Icon.astro'
 import Projects from './Projects.astro'
 import Layout from './Layout.astro'
@@ -15,17 +15,20 @@ const scenes = es ? ['Inicio','Proyectos','Trayectoria y contacto'] : ['Home','P
 <Layout lang={lang} title={profile.role[lang]} description={es
   ? 'Giancarlo Larios, desarrollador de software en Chiclayo, Perú. Conoce GRADEO, mis proyectos, trayectoria y CV.'
   : 'Giancarlo Larios, software developer in Chiclayo, Peru. Explore GRADEO, my projects, work experience and CV.'}>
-  <BootIntro />
   <AsciiCanvas />
   <main id="main" tabindex="-1">
     <h1 class="sr-only">{es?'Portafolio de Giancarlo Larios':'Giancarlo Larios’ portfolio'}</h1>
     <section class="scene hero" aria-labelledby="name">
+      <h2 id="name" tabindex="-1">
+        <span class="given">Giancarlo</span> <em>Larios<span class="period">.</span></em>
+        <canvas class="lettering" aria-hidden="true"></canvas>
+      </h2>
+      <Puppet />
       <div class="wrap identity">
-        <h2 id="name" tabindex="-1">Giancarlo<br/><em>Larios</em><span class="period">.</span></h2>
         <p class="role">{profile.role[lang]}</p>
         <p class="place"><Icon name="pin" />{profile.location[lang]} <span>·</span> {profile.work[lang]}</p>
         <div class="actions">
-          <a class="button primary" href="#proyectos">{es ? 'Explorar proyectos' : 'Explore projects'} <Icon name="down" /></a>
+          <a class="button primary" href="#proyectos">{es ? 'Ver proyectos' : 'View projects'} <Icon name="down" /></a>
           <a class="button" href={profile.viewer[lang]}>{es ? 'Ver CV' : 'View CV'} <Icon name="right" /></a>
         </div>
       </div>

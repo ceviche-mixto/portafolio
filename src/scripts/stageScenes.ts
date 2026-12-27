@@ -8,12 +8,25 @@ const now = document.querySelector<HTMLElement>('.now')!
 const rule = document.querySelector<HTMLElement>('.rule i')!
 const language = document.querySelectorAll<HTMLAnchorElement>('.language a')
 const header = document.querySelector('header')!
+const hero = document.querySelector<HTMLElement>('.hero')!
+const scenes = document.querySelectorAll<HTMLElement>('.scene:not(.hero)')
+const portrait = document.querySelector<HTMLElement>('.portrait')!
 const index = document.querySelector<HTMLElement>('.index')!
 const picker = index.querySelector('select')!
 const end = projects.length + 1
 let stops: number[] = []
 let current = -1
 export let journey = 0
+const root = document.documentElement
+
+function syncCover(y:number) {
+  const lock = y<=1 && ['', '#top', '#main'].includes(location.hash) &&
+    header.offsetHeight+hero.offsetHeight<=innerHeight+2
+  if (root.classList.contains('cover-locked')!==lock) {
+    root.classList.toggle('cover-locked',lock)
+    scenes.forEach(scene=>scene.inert=lock)
+  }
+}
 
 function select(links: HTMLAnchorElement[], position: number) {
   links.forEach((link,i) => {
@@ -24,10 +37,14 @@ function select(links: HTMLAnchorElement[], position: number) {
 
 function update() {
   const y = Math.max(0,scrollY)
+  syncCover(y)
   let i = 0
   while (i < end && y >= stops[i+1]) i++
   journey = i === end ? end : i + (y-stops[i]) / (stops[i+1]-stops[i])
-  document.documentElement.classList.toggle('scrolled',y>16)
+  const exit=paused() ? 0 : Math.min(1,y/(innerHeight*.64))
+  portrait.style.setProperty('--exit',String(exit*exit*(3-2*exit)))
+  root.classList.toggle('scrolled',y>16)
+  root.classList.toggle('show-deck',y>innerHeight*.52)
   rule.style.transform = 'scaleX('+Math.min(1,y/stops[end])+')'
 
   projects.forEach((project,n) => {
@@ -60,7 +77,11 @@ function measure() {
 new ResizeObserver(measure).observe(document.body)
 measure()
 window.addEventListener('scroll', update, {passive:true})
+document.addEventListener('scene-jump',update)
+window.addEventListener('pageshow',update)
+window.addEventListener('resize',measure)
 window.addEventListener('hashchange',()=>{
+  update()
   if (current === end) {
     language.forEach(link=>link.hash=location.hash==='#contacto' ? '#contacto' : '#trayectoria')
   }
@@ -68,6 +89,7 @@ window.addEventListener('hashchange',()=>{
 onMotionChange(update)
 
 function advance(delta: number, horizontal = false) {
+  if (root.matches('.iris-active,.poof-active,[data-arrival]')) return
   // Al cerrar el zoom móvil el navegador puede centrar la captura enfocada.
   // Las flechas continúan desde ese proyecto si el foco sigue a la vista.
   const focus=document.activeElement
@@ -83,6 +105,7 @@ function advance(delta: number, horizontal = false) {
   if (next < 0 || next > end) return
   const link = next === 0 ? steps[0] : next === end ? steps[2] : tabs[next-1]
   link.click()
+  if (root.matches('.iris-active,.poof-active')) return
   const target = next === 0 ? document.querySelector('.hero') : document.querySelector(link.hash)
   target?.querySelector<HTMLElement>('h2')?.focus({preventScroll:true})
 }

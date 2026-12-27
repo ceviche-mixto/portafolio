@@ -77,7 +77,8 @@ async function inspect(page,label,stage,errors) {
         const r=el.getBoundingClientRect()
         if(r.left < -1 || r.right>innerWidth+1)clipped.push([el.outerHTML.slice(0,80),r.x,r.y,r.bottom])
       }
-      if(innerHeight>=document.documentElement.scrollHeight || getComputedStyle(document.body).overflowY==='hidden')clipped.push('scroll')
+      if(!document.documentElement.classList.contains('cover-locked') &&
+        (innerHeight>=document.documentElement.scrollHeight || getComputedStyle(document.body).overflowY==='hidden'))clipped.push('scroll')
     }
     return {invalid,clipped,overflow:document.documentElement.scrollWidth-innerWidth,cls:window.shifts.reduce((a,b)=>a+b,0)}
   },stage)
@@ -91,7 +92,58 @@ async function inspect(page,label,stage,errors) {
   return results.at(-1)
 }
 
+async function atProject(page,id) {
+  await page.waitForSelector('.index a[href="#'+id+'"][aria-current]',{state:'attached'})
+  await page.waitForFunction(id=>{
+    const y=document.getElementById(id).getBoundingClientRect().top
+    return Math.abs(y-document.querySelector('header').offsetHeight-document.querySelector('.index').offsetHeight)<2
+  },id)
+}
+
+async function enterProjects(page,tag,mobile) {
+  const fits=await page.evaluate(()=>document.querySelector('.hero').getBoundingClientRect().bottom<=innerHeight+2)
+  assert.equal(await page.locator('html.cover-locked').count(),Number(fits))
+  assert.ok(await page.locator('.deck').isHidden(),'La portada debe ocultar la navegación inferior')
+  for (const selector of ['#name','.hero .puppet']) {
+    const centered=await page.locator(selector).evaluate(el=>{
+      const box=el.getBoundingClientRect()
+      return Math.abs(box.x+box.width/2-document.documentElement.clientWidth/2)<4
+    })
+    assert.ok(centered,selector+' debe estar centrado')
+  }
+  const title=page.locator('#name canvas.lettering')
+  assert.ok(await title.isVisible())
+  assert.ok(await title.evaluate(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(n=>n>0)))
+  const scroll=()=>mobile?swipe(page,false):page.mouse.wheel(0,130)
+  if(fits) {
+    assert.ok(await page.evaluate(()=>document.querySelector('.hero .actions').getBoundingClientRect().bottom<=innerHeight+2))
+    await scroll()
+    if(!mobile) await page.keyboard.press('PageDown')
+    await page.waitForTimeout(250)
+    assert.equal(await page.evaluate(()=>scrollY),0)
+  }
+  const cta=page.locator('.hero .primary')
+  if(mobile) await cta.tap()
+  else if(tag==='en-1440') await cta.press('Enter')
+  else await cta.click()
+  if(fits) {
+    await page.waitForSelector('html.iris-active.winking')
+    if(tag==='es-1440') await page.screenshot({path:'.qa/guino.png'})
+    await page.waitForSelector('html.iris-active',{state:'detached'})
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'gradeo-title')
+  }
+  await atProject(page,ids[0])
+  await page.locator('.deck').waitFor({state:'visible'})
+  assert.equal(await page.locator('html:is(.cover-locked,.iris-active,.winking)').count(),0)
+  // Tras la transición se recupera el desplazamiento vertical nativo.
+  const y=await page.evaluate(()=>scrollY)
+  await scroll()
+  await page.waitForFunction(top=>scrollY>top,y)
+  await page.waitForTimeout(420)
+}
+
 async function home(page,tag,path,mobile,errors) {
+  await page.locator('.hero .puppet img[src="/images/brand/giancarlo.webp"]').first().evaluate(img=>img.decode())
   assert.equal(await page.locator('[data-mode],[data-motion],a[download],#mic').count(),0)
   assert.equal(await page.locator('.hero .button').last().getAttribute('href'),path+'cv')
   assert.equal(await page.locator('footer a.email').getAttribute('href'),'mailto:giancarlolarios123@gmail.com')
@@ -106,10 +158,7 @@ async function home(page,tag,path,mobile,errors) {
   const first=await inspect(page,tag,true,errors)
   first.note=fps+' fps'
   await playing(page,'.sky video')
-  if(mobile) await swipe(page,false)
-  else await page.mouse.wheel(0,130)
-  await page.waitForFunction(()=>scrollY>0)
-  await page.waitForTimeout(420)
+  await enterProjects(page,tag,mobile)
   for(const [i,id] of ids.entries()) {
     if(i===1 && mobile) await swipe(page,true)
     else if(i===2) await page.keyboard.press('ArrowRight')
@@ -117,11 +166,7 @@ async function home(page,tag,path,mobile,errors) {
     else if(i) await page.locator('.index a').nth(i).click()
     else await page.locator('header nav a').first().click()
     const area=page.locator('[data-project="'+id+'"]')
-    await page.waitForSelector('.index a[href="#'+id+'"][aria-current]',{state:'attached'})
-    await page.waitForFunction(id=>{
-      const y=document.getElementById(id).getBoundingClientRect().top
-      return Math.abs(y-document.querySelector('header').offsetHeight-document.querySelector('.index').offsetHeight)<2
-    },id)
+    await atProject(page,id)
     assert.equal(await page.locator('.language a').last().evaluate(a=>a.hash),'#'+id)
     const url=path+(path==='/'?'proyectos/':'projects/')+id
     assert.equal(await area.locator('.primary').getAttribute('href'),url)
@@ -151,11 +196,14 @@ async function home(page,tag,path,mobile,errors) {
   // Esperar a que el salto de ancla haya dibujado la escena estática.
   await page.waitForFunction(()=>scrollY===0)
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
-  const frozen=await page.locator('canvas').evaluate(c=>c.toDataURL())
-  await page.waitForTimeout(160)
-  assert.ok(await page.locator('canvas').evaluate((c,f)=>c.toDataURL()===f,frozen))
+  assert.ok(await page.locator('canvas.field,canvas.lettering').evaluateAll(async list=>{
+    const frozen=list.map(c=>c.toDataURL())
+    await new Promise(resolve=>setTimeout(resolve,160))
+    return list.length===2 && list.every((c,i)=>c.toDataURL()===frozen[i])
+  }))
   await page.locator('.hero .primary').click()
-  await page.waitForSelector('.index a[aria-current]',{state:'attached'})
+  assert.equal(await page.locator('html:is(.iris-active,.winking)').count(),0)
+  await atProject(page,ids[0])
   await page.keyboard.press('ArrowUp')
   assert.ok(await page.locator('.hero').isVisible())
   await page.locator('header nav a').last().click()
@@ -236,14 +284,38 @@ async function study(page,tag,id,path,errors) {
   assert.ok(await page.evaluate(()=>scrollY>0))
 }
 
+async function checkTextLayer(page) {
+  const title=page.locator('.textLayer span').filter({hasText:/GIANCARLO/}).first()
+  // Con zoom en móvil el nombre completo supera el ancho de la ventana.
+  await title.evaluate(el=>el.scrollIntoView({block:'center',inline:'start',behavior:'instant'}))
+  const box=await title.boundingBox()
+  const paper=await page.locator('.paper').boundingBox()
+  const end=Math.min(box.x+box.width-1,paper.x+paper.width-12)
+  const y=box.y+box.height/2
+  await page.mouse.move(box.x+1,y)
+  await page.mouse.down()
+  await page.mouse.move(end,y,{steps:10})
+  await page.mouse.up()
+  assert.match(await page.evaluate(()=>String(getSelection())),box.width>paper.width ? /GIANCARLO.*LUC/i : /GIANCARLO.*LARIOS/i)
+  await page.evaluate(()=>getSelection().removeAllRanges())
+}
+
 async function cv(page,tag,lang,errors){
   await page.waitForSelector('.paper[aria-busy=false]')
   const row=await inspect(page,tag+'-cv',false,errors)
   const filename='giancarlo-larios-cv-'+lang+'.pdf'
   assert.equal(await page.locator('a[download]').getAttribute('href'),'/cv/'+filename)
   assert.match(await page.locator('[data-transcript]').textContent(),lang==='es'?/Desarrollador/i:/Software Developer/i)
+  await checkTextLayer(page)
+  const links=page.locator('.paper .annotationLayer a[href]')
+  assert.equal(await links.count(),5)
+  for (const link of await links.all()) {
+    // Playwright verifica el clic sin abrir el correo ni salir del sitio.
+    await link.click({trial:true})
+  }
   await page.locator('.tools button').click()
   assert.ok(await page.locator('.paper').evaluate(el=>el.scrollWidth>el.clientWidth))
+  await checkTextLayer(page)
   await page.locator('.tools button').click()
   const [download]=await Promise.all([page.waitForEvent('download'),page.locator('a[download]').click()])
   assert.equal(download.suggestedFilename(),filename)
@@ -287,7 +359,7 @@ async function check(lang,width,height) {
             return external ? link.target!=='_blank' || !link.relList.contains('noopener') : !!link.target
           }).map(a=>a.href),
           ...[...document.querySelectorAll('video')].filter(v=>v.controls!==!!v.closest('.studio,[data-project="studio"]') || !v.loop || !v.muted || !v.playsInline).map(v=>v.outerHTML),
-          ...[...document.querySelectorAll('main img:not(.zoomable img,.faces img[alt=""],[data-clip] img[alt=""])')].map(img=>img.src)
+          ...[...document.querySelectorAll('main img:not(.zoomable img,.faces img[alt=""],[data-clip] img[alt=""],.puppet img[alt=""])')].map(img=>img.src)
         ]),[])
         if(id==='home') await home(page,tag,path,mobile,errors)
         else if(id==='cv') await cv(page,tag,lang,errors)
@@ -304,9 +376,32 @@ async function check(lang,width,height) {
   console.log(tag,'done',failures.length,'failures')
 }
 
+// La salida y la llegada ocurren en documentos distintos. Registrar los
+// cambios desde el inicio evita perder el iris si el PDF tarda en cargar.
+async function follow(page,selector,url,effect) {
+  await page.evaluate(()=>{
+    sessionStorage.removeItem('qa-departure')
+    const root=document.documentElement
+    new MutationObserver(()=>{
+      if(root.matches('.iris-active.winking')) sessionStorage.setItem('qa-departure','iris')
+      if(root.matches('.poof-active')) sessionStorage.setItem('qa-departure','poof')
+    }).observe(root,{attributes:true,attributeFilter:['class']})
+  })
+  await page.locator(selector).click()
+  await page.waitForURL(url)
+  await page.locator('html[data-arrival]').waitFor({state:'detached'})
+  assert.deepEqual(await page.evaluate(()=>[sessionStorage.getItem('qa-departure'),window.arrival??null]),
+    [effect,effect],url)
+}
+
 async function boot(){
   const page=await browser.newPage({baseURL,viewport:{width:1440,height:900}})
   try {
+    await page.addInitScript(()=>{
+      new MutationObserver(()=>{
+        window.arrival??=document.documentElement?.dataset.arrival
+      }).observe(document,{subtree:true,attributes:true,attributeFilter:['data-arrival']})
+    })
     await page.goto('/',{waitUntil:'domcontentloaded'})
     await page.waitForSelector('html.entering')
     await page.waitForTimeout(480)
@@ -315,6 +410,33 @@ async function boot(){
     assert.equal(await page.locator('html.entering').count(),0)
     await page.reload()
     assert.equal(await page.locator('html.entering').count(),0)
+    for(const reduced of [false,true]) {
+      if(reduced) {
+        await page.emulateMedia({reducedMotion:'reduce'})
+        await page.locator('.brand').click()
+        await page.waitForFunction(()=>scrollY===0)
+      }
+      await follow(page,'.hero a[href="/cv"]','/cv',reduced?null:'iris')
+      await page.waitForSelector('.paper[aria-busy=false]')
+      await follow(page,'header a[href="/#proyectos"]','/#proyectos',reduced?null:'poof')
+      await atProject(page,ids[0])
+    }
+    await page.emulateMedia({reducedMotion:'no-preference'})
+    // Una URL compartida debe ir al proyecto sin mostrar la portada ni cerrar el iris.
+    await page.evaluate(()=>sessionStorage.removeItem('gl-boot'))
+    await page.goto('/en#onectrl')
+    await atProject(page,'onectrl')
+    assert.equal(await page.locator('html:is(.entering,.cover-locked,.iris-active)').count(),0)
+    // Esperar la composición del ancla inicial antes de mandar la rueda.
+    await page.evaluate(async()=>{
+      await document.fonts.ready
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+    })
+    await page.mouse.move(250,360)
+    await page.mouse.wheel(0,-5000)
+    await page.waitForFunction(()=>scrollY===0)
+    await page.mouse.wheel(0,130)
+    await page.waitForFunction(()=>scrollY>0)
   } finally {await page.close()}
 }
 
@@ -329,7 +451,7 @@ await writeFile('.qa/reporte.md',`# Portafolio v3 · Playwright y axe-core
 
 ${new Date().toISOString()} · Chrome ${browser.version()} · ${results.length} capturas · ${failures.length} fallos · [Intro](intro.png)
 
-Matriz de 16 rutas a 320 × 568, 375 × 812 y 1440 × 900. Las portadas incluyen las tres escenas y los seis proyectos. En móvil se sintetizan gestos táctiles con CDP. En escritorio se usa la rueda. Se prueban teclado, enlaces, movimiento reducido, portapapeles y demos.
+Matriz de 16 rutas a 320 × 568, 375 × 812 y 1440 × 900. Las portadas incluyen las tres escenas y los seis proyectos. Se prueban la portada fija, la barra inferior, el [guiño](guino.png), la transición de la portada al CV y del CV a proyectos, el desplazamiento posterior con rueda o gestos táctiles, los enlaces directos, el teclado, el movimiento reducido, el portapapeles y las demos.
 
 CLS suma los desplazamientos sin entrada reciente durante cada visita. El desborde mide píxeles horizontales. Axe aplica las reglas predeterminadas. Los fps indican la cadencia de requestAnimationFrame durante 2,5 s en la portada. Chrome sin interfaz y móviles emulados no equivalen a hardware físico.
 

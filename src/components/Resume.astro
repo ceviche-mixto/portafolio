@@ -29,15 +29,18 @@ const summary=es
           data-fit={es?'Ajustar':'Fit page'} data-zoom={es?'Ampliar':'Zoom in'}>{es?'Ampliar':'Zoom in'}</button>
       </div>
       <div class="paper skeleton" id="document" aria-busy="true" tabindex="0" role="region" aria-label={title}>
-        <canvas width="1530" height="1980" aria-hidden="true"></canvas>
-        <div class="sr-only" data-transcript></div>
+        <div class="sheet">
+          <canvas width="1530" height="1980" aria-hidden="true"></canvas>
+          <div class="textLayer" data-transcript></div>
+          <div class="annotationLayer"></div>
+        </div>
         <p role="alert" hidden>{es?'No se pudo mostrar la vista previa. Puedes descargar el PDF.':'Preview unavailable. You can still download the PDF.'}</p>
       </div>
     </section>
   </main>
 </Layout>
 <script>
-  import {getDocument,GlobalWorkerOptions} from 'pdfjs-dist'
+  import {getDocument,GlobalWorkerOptions,TextLayer} from 'pdfjs-dist'
   import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
   GlobalWorkerOptions.workerSrc=worker
   const paper=document.querySelector<HTMLElement>('.paper')!
@@ -49,12 +52,42 @@ const summary=es
       const page=await file.getPage(1)
       const canvas=paper.querySelector('canvas')!
       const viewport=page.getViewport({scale:2.5})
-      await page.render({canvas,viewport}).promise
-      const text=await page.getTextContent()
-      paper.querySelector('[data-transcript]')!.textContent=text.items.map(item=>'str' in item?item.str:'').join(' ')
+      const container=paper.querySelector<HTMLElement>('[data-transcript]')!
+      const links=paper.querySelector<HTMLElement>('.annotationLayer')!
+      const text=new TextLayer({container,viewport,textContentSource:page.streamTextContent()})
+      const [,,annotations]=await Promise.all([
+        page.render({canvas,viewport}).promise,
+        text.render(),
+        page.getAnnotations(),
+      ])
+
+      // PDF.js posiciona cada fragmento en porcentajes. Ajustamos la fuente
+      // al tamaño visible del papel al ampliar, ajustar o girar el dispositivo.
+      container.style.width=container.style.height='100%'
+      const fit=(width:number)=>container.style.setProperty('--total-scale-factor',String(width*viewport.scale/viewport.width))
+      fit(canvas.getBoundingClientRect().width)
+      new ResizeObserver(([entry])=>fit(entry.contentRect.width)).observe(canvas)
+
+      for(const {subtype,url,rect} of annotations) {
+        if(subtype!=='Link' || !url || !/^(https?:\/\/|mailto:)/i.test(url)) continue
+        const [x1,y1]=viewport.convertToViewportPoint(rect[0],rect[1])
+        const [x2,y2]=viewport.convertToViewportPoint(rect[2],rect[3])
+        const link=document.createElement('a')
+        link.href=url
+        link.setAttribute('aria-label',link.protocol==='mailto:'?link.pathname:link.hostname)
+        if(link.protocol!=='mailto:') {
+          link.target='_blank'
+          link.rel='noopener noreferrer'
+        }
+        link.style.left=Math.min(x1,x2)/viewport.width*100+'%'
+        link.style.top=Math.min(y1,y2)/viewport.height*100+'%'
+        link.style.width=Math.abs(x2-x1)/viewport.width*100+'%'
+        link.style.height=Math.abs(y2-y1)/viewport.height*100+'%'
+        links.append(link)
+      }
       button.disabled=false
     } catch {
-      paper.querySelector('canvas')!.hidden=true
+      paper.querySelector<HTMLElement>('.sheet')!.hidden=true
       paper.querySelector('p')!.hidden=false
     } finally {
       paper.classList.remove('skeleton')
@@ -81,7 +114,21 @@ const summary=es
   button:disabled {color:var(--color-muted);cursor:wait}
   .paper {position:relative;width:100%;aspect-ratio:612/792;overflow:auto;overscroll-behavior:contain;}
   canvas {width:100%;max-width:none;}
-  .zoom canvas {width:max(155%,830px)}
+  .sheet {position:relative;}
+  .zoom .sheet {width:max(155%,830px)}
+  .skeleton .sheet {visibility:hidden}
+  .textLayer,.annotationLayer {position:absolute;inset:0;overflow:clip}
+  .textLayer {line-height:1;text-size-adjust:none;-webkit-text-size-adjust:none;user-select:text;-webkit-user-select:text}
+  .textLayer :global(span),.textLayer :global(br) {
+    position:absolute;white-space:pre;color:transparent;cursor:text;transform-origin:0 0;
+    font-size:calc(var(--total-scale-factor) * var(--min-font-size) * var(--font-height));
+    transform:rotate(var(--rotate,0deg)) scaleX(var(--scale-x,1)) scale(calc(1 / var(--min-font-size)));
+  }
+  .textLayer :global(span::selection) {color:transparent;background:#357aea55}
+  .textLayer :global(br::selection) {background:transparent}
+  .annotationLayer {pointer-events:none}
+  .annotationLayer :global(a) {position:absolute;min-width:0;min-height:0;margin:0;pointer-events:auto}
+  .annotationLayer :global(a:is(:hover,:focus-visible)) {background:#357aea30;outline:1px solid #2453a0;outline-offset:0}
   @media(max-width:860px) {
     main {grid-template-columns:100%;gap:28px}
     h2 {margin-top:18px}

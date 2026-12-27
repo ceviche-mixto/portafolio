@@ -1,0 +1,251 @@
+<div class="portrait" aria-hidden="true">
+  <div class="puppet">
+    <div class="ledge"></div>
+    <div class="stage">
+      <div class="actor">
+        <img src="/images/brand/giancarlo.webp" width="860" height="860" alt="" fetchpriority="high" draggable="false" />
+        <div class="neck">
+          <div class="head">
+            <i></i><i></i>
+            <span class="lid"></span>
+          </div>
+        </div>
+      </div>
+      <div class="laptop"></div>
+    </div>
+    <div class="grip">
+      <div class="arm">
+        <div class="reach"><img src="/images/brand/agarre.webp" width="990" height="330" alt="" draggable="false" /></div>
+        <div class="fold"></div>
+        <div class="hold"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { fine, paused, onMotionChange } from '../../scripts/motion'
+
+  const portrait = document.querySelector<HTMLElement>('.puppet')!
+  const hero = portrait.closest('section')!
+  let frame = 0
+  let x = 0, y = 0
+  function look() {
+    frame = 0
+    const rect = portrait.getBoundingClientRect()
+    const dx = x - rect.left - rect.width * .5
+    const dy = y - rect.top - rect.height * .34
+    const distance = Math.max(rect.width * .65, Math.hypot(dx,dy), 1)
+    portrait.style.setProperty('--look-x',String(dx/distance))
+    portrait.style.setProperty('--look-y',String(dy/distance))
+  }
+  function reset() {
+    cancelAnimationFrame(frame)
+    frame = 0
+    portrait.style.removeProperty('--look-x')
+    portrait.style.removeProperty('--look-y')
+  }
+  hero.addEventListener('pointermove',e=>{
+    if(paused() || !fine.matches || e.pointerType==='touch' || document.documentElement.classList.contains('iris-active')) return
+    x=e.clientX
+    y=e.clientY
+    if(!frame) frame=requestAnimationFrame(look)
+  })
+  hero.addEventListener('pointerleave',reset)
+  document.addEventListener('finish-intro',reset)
+  onMotionChange(reset)
+</script>
+
+<style>
+  .portrait {
+    --exit:0;
+    width:var(--puppet);
+    pointer-events:none;
+    opacity:calc(1 - var(--exit));
+    transform:scale(calc(1 - var(--exit) * .065));
+  }
+  .puppet {
+    width:100%;
+    aspect-ratio:1;
+    position:relative;
+    user-select:none;
+    filter:drop-shadow(0 6px 15px #0909188a);
+    --look-x:0;
+    --look-y:0;
+    pointer-events:auto;
+  }
+  .stage,.actor,.laptop,.grip,.actor img,.neck,.head {position:absolute;inset:0;width:100%;height:100%}
+  .stage {
+    clip-path:inset(-25% -18% .55%);
+    --laptop-edge:polygon(15.6% 96.8%,16.8% 96.25%,28.8% 96.25%,26.7% 75.5%,27% 73.9%,28.1% 72.7%,29.5% 72.3%,69.9% 72.3%,71.8% 72.9%,72.6% 74.4%,72.6% 75.6%,69.5% 96.3%,81.6% 96.3%,82.7% 96.9%,82.7% 99.4%,15.6% 99.4%);
+  }
+  .ledge {
+    position:absolute;
+    bottom:.4%;height:2px;
+    width:180%;max-width:94vw;left:50%;translate:-50%;
+    background:linear-gradient(90deg,transparent,#fff 24% 76%,transparent);
+    box-shadow:0 3px 18px #ccaaff45;
+  }
+  .actor::before {
+    content:'';
+    position:absolute;
+    inset:54% 33% 33% 34%;
+    border-radius:42%;
+    background:#131454;
+  }
+  /* Una sola textura, separada por la costura de la capucha. El portátil
+     y las manos quedan en su sitio mientras la cabeza pivota en el cuello. */
+  .actor img {
+    clip-path:polygon(0 52%,35.5% 52%,42% 59%,64% 61%,68% 54%,100% 54%,100% 100%,0 100%);
+  }
+  .neck,.head {transform-origin:54% 59%}
+  .head,.laptop {
+    background:url('/images/brand/giancarlo.webp') center/contain no-repeat;
+  }
+  /* Ocultar el portátil de la textura del torso mientras se incorpora.
+     Solo se ve el que ha saltado sobre la mesa. */
+  .actor::after {
+    content:'';
+    position:absolute;inset:0;
+    clip-path:var(--laptop-edge);
+    background:#171870;
+  }
+  .laptop {
+    clip-path:var(--laptop-edge);
+    transform-origin:50% 99.4%;
+  }
+  .grip {display:none;pointer-events:none}
+  .arm {width:30%;aspect-ratio:1;position:absolute;bottom:0;left:1%;transform-origin:47% 85%;isolation:isolate}
+  /* La muñeca es el pivote de las tres poses. Solo las puntas de los
+     dedos pueden rebasar el borde de la mesa durante el agarre. */
+  .arm > div {position:absolute;inset:0;overflow:hidden;transform-origin:47% 61%}
+  .reach img {width:300%;height:100%;max-width:none}
+  .fold,.hold {background:url('/images/brand/agarre.webp') center / 300% 100% no-repeat;mix-blend-mode:plus-lighter}
+  .hold {
+    background-position:right center;
+    clip-path:polygon(0 0,100% 0,100% 57%,79% 57%,76% 66%,71% 69%,61% 69%,59% 64%,55% 68%,46% 69.5%,41% 68%,39% 64%,34% 68%,28% 68%,24% 66%,21% 58%,0 58%);
+  }
+  .head {
+    clip-path:polygon(0 0,100% 0,100% 54%,68% 54%,65% 59%,61% 62%,57% 63.8%,54% 64%,49% 63%,45% 61%,42% 59%,35.5% 52%,0 52%);
+  }
+  .head i {
+    position:absolute;
+    left:42.3%;
+    top:33.72%;
+    width:4.9%;
+    aspect-ratio:1;
+    background:radial-gradient(#f5efef 59%,#f5efef00 72%);
+  }
+  .head i+i {left:52.2%;top:30.25%}
+  .head i::before {
+    content:'';
+    position:absolute;
+    inset:8%;
+    border-radius:50%;
+    background:radial-gradient(circle at 34% 25%,#fff 0 9%,#21151a 11%,#160e12 60%,#0c0909);
+  }
+  .lid {
+    position:absolute;left:52.25%;top:27.9%;width:9.45%;height:8.95%;
+    border-radius:53% 55% 48% 53%;
+    rotate:-15deg;opacity:0;
+    background:#e8a56b url('/images/brand/giancarlo.webp') 50.5% 39.4% / 1840% auto;
+    box-shadow:inset 0 2px 4px #6f3b2d77;
+  }
+  .lid::after {content:'';position:absolute;inset:22% 8% 36%;border-bottom:calc(var(--puppet) * .01) solid #22131b;border-radius:50%}
+  @media(prefers-reduced-motion:no-preference) {
+    :global(.performing) .ledge {animation:draw .64s var(--ease) .72s backwards}
+    :global(.performing) .laptop {animation:jump .98s linear 1s backwards}
+    :global(.performing) .grip {
+      --gesture:1.84s ease-in-out 1.58s both;
+      display:block;
+      animation:release var(--gesture);
+    }
+    :global(.performing) .arm {animation:catch var(--gesture)}
+    :global(.performing) .reach {animation:reach var(--gesture)}
+    :global(.performing) .fold {animation:fold var(--gesture)}
+    :global(.performing) .hold {animation:hold var(--gesture)}
+    :global(.performing) .actor {animation:climb 1.46s ease-in-out 2.15s backwards}
+    :global(.performing) .neck {animation:effort 1.5s ease-in-out 2.15s backwards}
+    :global(.iris-active) .head {animation-play-state:paused}
+    :global(.winking) .lid {animation:wink .43s ease-in-out}
+    :global(.winking) .neck {rotate:6deg;translate:0 1%}
+    .neck {
+      rotate:calc(var(--look-x) * 5deg);
+      translate:calc(var(--look-x) * 1%) calc(var(--look-y) * 1%);
+      transition:rotate .32s var(--ease),translate .24s var(--ease);
+    }
+    .head {animation:nod 5.6s ease-in-out infinite}
+    .head i::before {
+      translate:calc(var(--look-x) * 25%) calc(var(--look-y) * 24%);
+      transition:translate .14s ease-out;
+    }
+    :global(html:not(.performing):not(.iris-active)) .puppet:active .neck {rotate:9deg;translate:0 1%}
+    @keyframes draw {from {scale:0 1} 50% {filter:drop-shadow(0 0 6px #fff)} to {scale:1}}
+    @keyframes jump {
+      0% {transform:perspective(500px) translateY(34%) rotateZ(-7deg) rotateX(44deg);animation-timing-function:cubic-bezier(.27,.56,.54,1)}
+      40% {transform:perspective(500px) translateY(-16%) rotateZ(3deg) rotateX(-8deg);animation-timing-function:cubic-bezier(.45,0,.76,.51)}
+      68% {transform:perspective(500px) translateY(0) rotateZ(-.65deg) rotateX(6deg);animation-timing-function:ease-out}
+      79% {transform:perspective(500px) translateY(-2.2%) rotateZ(.5deg) rotateX(-2deg);animation-timing-function:ease-in}
+      91% {transform:perspective(500px) translateY(0) rotateZ(-.2deg) rotateX(1.5deg);animation-timing-function:ease-out}
+      100% {transform:perspective(500px) translateY(0) rotateZ(0) rotateX(0)}
+    }
+    /* La muñeca llega primero al borde. Los dedos se quedan apoyados
+       durante el esfuerzo y sólo se retiran al alcanzar el teclado. */
+    @keyframes catch {
+      0% {transform:translate(16%,111%) rotate(19deg);animation-timing-function:cubic-bezier(.22,.55,.42,1)}
+      22% {transform:translate(-10%,3%) rotate(-10deg)}
+      39% {transform:translate(-6%,39%) rotate(1deg)}
+      48%,78% {transform:translate(-6%,40%)}
+      95%,100% {transform:translate(17%,23%) rotate(-7deg) scale(.9)}
+    }
+    @keyframes reach {
+      0%,20% {opacity:1;transform:none}
+      27% {opacity:0;transform:scaleY(.7)}
+      100% {opacity:0}
+    }
+    @keyframes fold {
+      0%,20% {opacity:0;transform:scaleY(1.18)}
+      27% {opacity:1;transform:none}
+      31% {opacity:1;transform:scaleY(.91)}
+      38%,100% {opacity:0;transform:translateY(6%) scaleY(.68)}
+    }
+    @keyframes hold {
+      0%,31% {opacity:0;transform:translateY(-8%) rotate(-5deg) scaleY(.83)}
+      38%,100% {opacity:1;transform:none}
+    }
+    @keyframes release {
+      0%,35% {clip-path:inset(0)}
+      41%,100% {clip-path:inset(0 0 -3%)}
+      0%,87% {opacity:1} 96%,100% {opacity:0}
+    }
+    @keyframes climb {
+      0% {transform:translate(-8%,103%);animation-timing-function:cubic-bezier(.32,.03,.27,1)}
+      31% {transform:translate(-6%,29%)}
+      43% {transform:translate(-2%,32%);animation-timing-function:cubic-bezier(.29,.06,.26,1)}
+      79% {transform:translate(0,0)}
+      88% {transform:translateY(1.25%)}
+      100% {transform:none}
+    }
+    /* El esfuerzo se suma al seguimiento del puntero. Al volver a reposo
+       no cambia la orientación que el usuario ya le ha dado a la cabeza. */
+    @keyframes effort {
+      0% {transform:rotate(-9deg)}
+      34% {transform:rotate(-2deg)}
+      44% {transform:rotate(-6deg) translateY(.6%)}
+      74% {transform:rotate(4deg) translateY(-.6%)}
+      87% {transform:rotate(-1deg) translateY(.4%)}
+      100% {transform:none}
+    }
+    @keyframes wink {
+      0%,100% {opacity:0;clip-path:inset(0 0 100%)}
+      8%,92% {opacity:1}
+      31%,71% {opacity:1;clip-path:inset(0)}
+    }
+    @keyframes nod {
+      0%,100% {transform:rotate(-1.8deg)}
+      36% {transform:translateY(-.8%) rotate(2deg)}
+      56%,72% {transform:translateY(.3%) rotate(.2deg)}
+      64% {transform:rotate(2deg)}
+    }
+  }
+</style>

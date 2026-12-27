@@ -1,11 +1,11 @@
 <script is:inline>
   try {
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !location.hash &&
+    if (!document.documentElement.dataset.arrival && !matchMedia('(prefers-reduced-motion: reduce)').matches && !location.hash &&
         !sessionStorage.getItem('gl-boot') && !sessionStorage.getItem('gl-pause')) {
       sessionStorage.setItem('gl-boot','1')
       document.documentElement.classList.add('entering')
       // La portada queda accesible aunque falle la carga del módulo de animación.
-      setTimeout(() => document.documentElement.classList.remove('entering'), 3000)
+      setTimeout(() => document.documentElement.classList.remove('entering','performing'), 5400)
     }
   } catch {}
 </script>

@@ -78,29 +78,32 @@ function accretion() {
 
 export function skyLayer(){
   const disk=accretion()
-  return (c:CanvasRenderingContext2D,w:number,h:number,t:number,s:number,x:number,y:number)=>{
+  return (c:CanvasRenderingContext2D,w:number,h:number,t:number,s:number,x:number,y:number,dawn:number,diskY:number)=>{
     const mobile=w<=800
     // Plano lejano: la cámara apenas desplaza el horizonte. Las dos lunas
     // y el volumen tipográfico en primer plano recorren distancias mayores.
     const size=Math.min(w*(mobile?.39:.22),h*.42,370)
-    const left=w*(mobile?.822:.852)-size*.024*Math.sin(s*.72)+x*3
-    const top=Math.max(126,h*(mobile?.212:.244))-h*.042*Math.sin(s*.61)+y*2
+    const home=1-Math.min(1,s*1.45)
+    const left=w*(mobile?.822+.047*home:.852)-size*.024*Math.sin(s*.72)+x*3
+    const top=diskY*home+(1-home)*Math.max(126,h*(mobile?.212:.244))-h*.042*Math.sin(s*.61)+y*2
     c.save()
     // Desviar la luz de las estrellas cercanas al borde de la sombra.
     for(let i=1;i<=175;i++){
       const dx=w*((i*.618034)%1)-left+x*6
       const dy=h*((i*.414214+1-s*.029)%1)-top+y*6
       const scale=1+size*size*.009/(dx*dx+dy*dy+size*size*.001)
-      c.globalAlpha=.39+.28*Math.sin(i+t*.8)
+      const lit=Math.min(1,Math.max(0,3*dawn-(i%19)/19))
+      c.globalAlpha=lit*(.39+.28*Math.sin(i+t*.8))
       c.fillStyle=i%3?'#b4c4ff':'#ffcd99'
       c.fillRect(left+dx*scale,top+dy*scale,i%9?1:2,1.5)
     }
-    c.globalAlpha=(mobile?.67:.74)-.38*Math.min(1,s)
-    c.drawImage(disk,left-size/2,top-size*.296,size,size*.5926)
+    c.globalAlpha=dawn*((mobile?.67:.74)-.38*Math.min(1,s))
+    const span=size*(.35+.65*dawn)
+    c.drawImage(disk,left-span/2,top-span*.296,span,span*.5926)
     for(let n=0;n<2;n++){
       const r=Math.min(w,h)*(n?.016:.042)
       const px=w*(n?.93:.095)+x*(n?9:22)
-      const py=h*(n?.72:.78)+y*18-54*Math.sin(s*.94+n)
+      const py=h*(n?.72:.78)+y*18-54*Math.sin(s*.94+n)+(1-dawn)*r*3
       const planet=c.createRadialGradient(px-r*.76,py+r*.4,r,px-r*.76,py+r*.4,r*1.88)
       planet.addColorStop(0,'#09081c')
       planet.addColorStop(.7,n?'#90454a':'#373264')

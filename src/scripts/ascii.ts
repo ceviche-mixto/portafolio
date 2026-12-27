@@ -1,14 +1,13 @@
 import { animate, paused, onMotionChange } from './motion'
 import { skyLayer } from './cosmos'
 import { journey } from './stageScenes'
+import { lettering } from './lettering'
 
 const {sin,cos,PI} = Math
 const tau = PI * 2
 const mix = (a:number,b:number,t:number) => a+(b-a)*t
 const clamp = (x:number) => Math.max(0,Math.min(1,x))
 const smooth = (x:number) => clamp(x)**2 * (3-2*clamp(x))
-const logo = ['0111110011000','1100000011000','1100000011000','1101110011000','1100110011000','1100110011000','0111110011111']
-const letters = logo.flatMap((row,y)=>[...row].flatMap((bit,x)=>bit==='1' ? [[x-6,y-3]] : []))
 const inks = ['#5445aa','#7364d8','#9985ff','#b69aff','#c9acfa','#edb1c3','#ffa67b','#ffc69b','#ffe1ba','#fff9f1']
 const ramp = '.:+x*%#8@&'
 
@@ -53,7 +52,9 @@ export function ascii(canvas:HTMLCanvasElement) {
   if (!ctx) return
   const root = document.documentElement
   const hero = document.querySelector<HTMLElement>('.hero')!
-  const identity = document.querySelector<HTMLElement>('.identity')!
+  const sky = document.querySelector<HTMLElement>('.sky')!
+  const portrait = document.querySelector<HTMLElement>('.portrait')!
+  const name = lettering()
   const mobile = innerWidth<=800
   const shapes = surfaces(mobile?216:352,mobile?56:88)
   const layer = document.createElement('canvas')
@@ -89,21 +90,34 @@ export function ascii(canvas:HTMLCanvasElement) {
       return {offsets,colors}
     })
   }
-  let width=0,height=0,radius=0,homeX=0,homeY=0,step=0,columns=0,rows=0
+  let width=0,height=0,radius=0,homeX=0,homeY=0,diskY=0,step=0,columns=0,rows=0
   let depth = new Float32Array()
   let x=0,y=0,mx=0,my=0,hover=0,power=0,time=0
   const paintSky=skyLayer()
   let position=journey, last=0
   let opening = root.classList.contains('entering')
-  const start = performance.now()
+  let start = 0
   function skip() {
     opening = false
-    root.classList.remove('entering')
+    root.classList.remove('entering','performing')
+    document.removeEventListener('finish-intro',skip)
+    sky.style.removeProperty('--dawn')
     window.removeEventListener('keydown',skip)
     window.removeEventListener('pointerdown',skip)
     window.removeEventListener('scroll',skip)
   }
   if (opening) {
+    document.addEventListener('finish-intro',skip)
+    // El monograma espera a que estén las texturas sin bloquear la navegación.
+    const images=[...hero.querySelectorAll('img')].map(img=>img.decode())
+    Promise.race([
+      Promise.allSettled([document.fonts.ready,...images]),
+      new Promise(resolve=>setTimeout(resolve,900))
+    ]).then(()=>{
+      if (!opening || !root.classList.contains('entering')) return skip()
+      start=performance.now()
+      root.classList.add('performing')
+    })
     window.addEventListener('keydown',skip)
     window.addEventListener('pointerdown',skip)
     window.addEventListener('scroll',skip)
@@ -112,53 +126,51 @@ export function ascii(canvas:HTMLCanvasElement) {
   function draw(t:number) {
     if (!ctx || !radius) return
     time=t
-    const elapsed=(performance.now()-start)/1000
-    if (opening && (paused() || elapsed>=2.1)) skip()
-    const reveal=opening ? smooth((elapsed-.55)/1.2) : 1
+    const elapsed=start ? (performance.now()-start)/1000 : 0
+    if (opening && (paused() || elapsed>=3.72)) skip()
+    const reveal=opening ? smooth((elapsed-.68)/1.3) : 1
+    const distance=scrollY/height
+    const turn=paused()?0:smooth(distance/.36)
+    name.paint(t,opening?elapsed:4,turn)
+    // La cara permanece limpia durante el guiño y el nudo solo entra
+    // después de que el personaje ha dejado libre el centro de la escena.
+    const volume=paused()?Number(journey>.55):smooth((distance-.54)/.54)
     const elapsedFrame=Math.min(.065,t-last)
     last=t
-    position=paused()?Math.round(journey):mix(position,journey,1-Math.exp(-elapsedFrame*13))
+    // El giro responde al tiempo, no al número de eventos de rueda. Evita
+    // recorrer todas las figuras de golpe al saltar varias anclas.
+    const diff=journey-position
+    const limit=elapsedFrame*(1.65+Math.max(0,Math.abs(diff)-1)*3.5)
+    const stepScene=diff*(1-Math.exp(-elapsedFrame*6.2))
+    position=paused()?Math.round(journey):position+Math.max(-limit,Math.min(limit,stepScene))
     const scene=Math.min(shapes.length-1,position)
     const away=smooth(scene*1.75)
-    const i=Math.floor(scene), fraction=smooth(scene-i)
+    const i=Math.floor(scene), fraction=mix(scene-i,smooth(scene-i),.55)
     const from=shapes[i],to=shapes[Math.min(i+1,shapes.length-1)]
     const swing=sin(PI*scene)
-    const targetX=scene<1 ? .5+.32*cos(tau*scene) : .5-.32*cos(PI*scene)
-    const cx=mix(width*.5,mix(homeX,width*targetX,away),reveal)
-    const cy=mix(height*.5,mix(homeY,height*(.32+.13*swing),away),reveal)
+    const targetX=scene<1 ? .5+.29*cos(tau*scene) : .5-.29*cos(PI*scene)
+    const cx=mix(homeX,width*targetX,away)
+    const cy=mix(homeY,height*(.32+.13*swing),away)
     const size=radius*(1-away*.23)
     const closing=smooth(scene-(shapes.length-2))
     const opacity=1-away*(.62-.1*swing*swing)-closing*.29
     x+=(mx-x)*.12
     y+=(my-y)*.12
     power+=(hover-power)*.09
-    const a=.08+.28*sin(t*.24)+scene*.86+power*(x/width-.5)*.92
-    const b=-.08+.24*sin(t*.29)+scene*.68+power*(y/height-.5)*.95
-    const c=-.16+.22*cos(t*.32)+scene*.32
+    const a=.08+.28*sin(t*.24)+scene*.54+power*(x/width-.5)*.92
+    const b=-.08+.24*sin(t*.29)+scene*.46+power*(y/height-.5)*.95
+    const c=-.16+.22*cos(t*.32)+scene*.24
     const sa=sin(a),ca=cos(a),sb=sin(b),cb=cos(b),sc=sin(c),cc=cos(c)
-    const tilt=-.48+t*.085+scene*.8-.85*(1-reveal)
+    const tilt=-.48+t*.085+scene*.50-.85*(1-reveal)
     const st=sin(tilt),ct=cos(tilt)
     const sx=step/size,sy=sx*1.44
-    depth.fill(-10)
-    // Rotaciones XW, YZ y XZ. Dos perspectivas sucesivas, 4D a 3D y 3D a pantalla.
-    for(let k=0;k<from.length;k+=4) {
-      const u=mix(from[k],to[k],fraction),v=mix(from[k+1],to[k+1],fraction)
-      const z=mix(from[k+2],to[k+2],fraction),q=mix(from[k+3],to[k+3],fraction)
-      const xx=u*ca-q*sa, ww=u*sa+q*ca
-      const yy=v*cb-z*sb, zz=v*sb+z*cb
-      const d=zz*cc-xx*sc
-      const scale=1/(1-ww*.34-d*.22)
-      const px=(xx*cc+zz*sc)*scale, py=yy*scale
-      const col=Math.round((px*ct-py*st)/sx+columns/2)
-      const row=Math.round((py*ct+px*st)/sy+rows/2)
-      if(col<1 || row<1 || col>=columns-1 || row>=rows-1) continue
-      const index=row*columns+col
-      depth[index]=Math.max(depth[index],d+ww*.48)
-    }
-
     ctx.clearRect(0,0,width,height)
     // Del fondo al frente: cielo, órbitas, sombra del volumen y glifos.
-    paintSky(ctx,width,height,t,scene,power*(x/width-.5),power*(y/height-.5))
+    // El mismo reloj guía el GL, el cielo de Astra y el nudo. Si se omite
+    // la entrada, las tres capas aparecen a la vez en su estado final.
+    const dawn=opening ? smooth((elapsed-.12)/1.55) : 1
+    if (opening) sky.style.setProperty('--dawn',String(dawn))
+    paintSky(ctx,width,height,t,scene,power*(x/width-.5),power*(y/height-.5),dawn,diskY)
     ctx.save()
     ctx.translate(cx,cy)
     ctx.globalAlpha=opacity*reveal
@@ -195,9 +207,25 @@ export function ascii(canvas:HTMLCanvasElement) {
     glow.addColorStop(1,'#3922a000')
     ctx.fillStyle=glow
     ctx.fillRect(-size*1.3,-size*1.3,size*2.6,size*2.6)
-    ctx.globalAlpha=opacity*(opening?smooth(elapsed/.25):1)
-    const block=Math.min(22,width*.042)
-    const scatter=4*reveal*(1-reveal)
+    if(!volume) {ctx.restore();return}
+    ctx.globalAlpha=opacity*volume
+    depth.fill(-10)
+    // Rotaciones XW, YZ y XZ. Dos perspectivas sucesivas, 4D a 3D y 3D a pantalla.
+    for(let k=0;k<from.length;k+=4) {
+      const u=mix(from[k],to[k],fraction),v=mix(from[k+1],to[k+1],fraction)
+      const z=mix(from[k+2],to[k+2],fraction),q=mix(from[k+3],to[k+3],fraction)
+      const xx=u*ca-q*sa, ww=u*sa+q*ca
+      const yy=v*cb-z*sb, zz=v*sb+z*cb
+      const d=zz*cc-xx*sc
+      const scale=1/(1-ww*.34-d*.22)
+      const px=(xx*cc+zz*sc)*scale, py=yy*scale
+      const col=Math.round((px*ct-py*st)/sx+columns/2)
+      const row=Math.round((py*ct+px*st)/sy+rows/2)
+      if(col<1 || row<1 || col>=columns-1 || row>=rows-1) continue
+      const index=row*columns+col
+      depth[index]=Math.max(depth[index],d+ww*.48)
+    }
+
     // Un único búfer limitado al volumen visible evita miles de llamadas al lienzo por cuadro.
     pixels.fill(0)
     for(let k=columns;k<depth.length-columns;k++) {
@@ -209,12 +237,6 @@ export function ascii(canvas:HTMLCanvasElement) {
       let px=(k%columns-columns/2)*step
       let py=(Math.floor(k/columns)-rows/2)*step*1.44
       let ink=2.4+5*z+light*4.65+.45*sin(16*z+t)
-      if (reveal<1) {
-        const [lx,ly]=letters[(k*37)%letters.length]
-        px=mix((lx+((k*17)%13)/13-.5)*block,px,reveal)+scatter*size*.36*sin(k*1.7)
-        py=mix((ly+((k*11)%17)/17-.5)*block,py,reveal)+scatter*size*.36*cos(k*1.7)
-        ink=mix(8,ink,reveal)
-      }
       if (power>.01) {
         const rx=px+cx-x,ry=py+cy-y
         const wave=power*clamp(1-(rx*rx+ry*ry)/(size*size*.24))**2
@@ -240,12 +262,12 @@ export function ascii(canvas:HTMLCanvasElement) {
   function resize() {
     width=canvas.clientWidth
     height=canvas.clientHeight
-    const stacked=getComputedStyle(identity).gridRowStart==='2'
-    const region=hero.offsetHeight-(stacked?identity.offsetHeight:0)
-    homeX=stacked?width*.5:width*.5+Math.min(width*.215,330)
-    homeY=hero.offsetTop+region*.5
-    radius=Math.min(width*(stacked?.32:.191),region*.39,335)
-    step=Math.max(stacked?3.6:4.3,radius*.022)
+    name.measure()
+    homeX=width*.5
+    homeY=hero.offsetTop+portrait.offsetTop+portrait.offsetHeight*.47
+    diskY=homeY-portrait.offsetHeight*(width<=800?.42:.28)
+    radius=Math.min(width*(width<=800?.37:.215),height*.31,340)
+    step=Math.max(width<=800?3.6:4.3,radius*.022)
     ratio=Math.min(devicePixelRatio,2)
     prepareGlyphs()
     canvas.width=Math.round(width*ratio)
@@ -258,7 +280,9 @@ export function ascii(canvas:HTMLCanvasElement) {
   }
   const observer=new ResizeObserver(resize)
   observer.observe(canvas)
-  observer.observe(identity)
+  observer.observe(portrait)
+  observer.observe(hero)
+  document.fonts.ready.then(resize)
   window.addEventListener('pointermove',e=>{
     if(paused()) return
     mx=e.clientX
@@ -269,6 +293,10 @@ export function ascii(canvas:HTMLCanvasElement) {
   window.addEventListener('pointerup',e=>{if(e.pointerType==='touch') hover=0})
   window.addEventListener('pointercancel',()=>{hover=0})
   onMotionChange(()=>{hover=power=0;draw(time)})
+  document.addEventListener('scene-jump',()=>{
+    position=journey
+    draw(time)
+  })
   let stoppedAt = -1
   window.addEventListener('scroll',()=>{
     if(paused() && stoppedAt!==Math.round(journey)) {

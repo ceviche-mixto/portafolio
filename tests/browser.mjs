@@ -104,6 +104,8 @@ async function atProject(page,id) {
 async function enterProjects(page,tag,mobile) {
   const fits=await page.evaluate(()=>document.querySelector('.hero').getBoundingClientRect().bottom<=innerHeight+2)
   assert.equal(await page.locator('html.cover-locked').count(),Number(fits))
+  const motto=()=>page.locator('.interlude').evaluate(e=>getComputedStyle(e).opacity)
+  assert.equal(await motto(),'0','El lema no puede asomar bajo la carátula')
   assert.ok(await page.locator('.deck').isHidden(),'La portada debe ocultar la navegación inferior')
   for (const selector of ['#name','.hero .puppet']) {
     const centered=await page.locator(selector).evaluate(el=>{
@@ -143,6 +145,7 @@ async function enterProjects(page,tag,mobile) {
   const y=await page.evaluate(()=>scrollY)
   await scroll()
   await page.waitForFunction(top=>scrollY>top,y)
+  assert.equal(await motto(),'1')
   await page.waitForTimeout(420)
 }
 

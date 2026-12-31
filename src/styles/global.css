@@ -138,8 +138,10 @@ h2 {font-size:clamp(2.1rem,4vw,3.6rem)}
 .button:disabled {opacity:.45;cursor:default}
 .deck button:enabled:hover {color:var(--color-hud);border-color:currentColor}
 .now {min-width:13rem;font-family:var(--font-sans);font-size:.94rem;font-weight:500}
-.interlude {padding-block:12svh 16svh;display:grid;justify-content:end;font-size:clamp(2rem,4.4vw,5rem);line-height:1.15;letter-spacing:-.04em}
+.interlude {padding-block:12svh 16svh;display:grid;justify-content:end;font-size:clamp(2rem,4.4vw,5rem);line-height:1.15;letter-spacing:-.04em;transition:opacity .4s}
 .interlude span:nth-child(2) {color:var(--color-amber);line-height:1.3}
+/* La carátula se ve sola: Safari en iOS 26 deja ver bajo su barra flotante lo que sigue en la página. */
+@media(scripting:enabled) {.staged:not(.scrolled) .interlude {opacity:0}}
 .zoomable:not([hidden]) {display:block;position:relative;width:100%;cursor:zoom-in;border-radius:10px}
 html:has(.lightbox[open]) {overflow:hidden}
 .zoomable::after {

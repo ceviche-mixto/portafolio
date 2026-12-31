@@ -21,6 +21,8 @@ const url = (path: string) => new URL(path, Astro.site).href
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#090918" />
+    {/* El primer dibujo espera a la página entera: en un equipo lento la cabecera salía a medias y el menú saltaba. */}
+    <link rel="expect" href="#main" blocking="render" />
     <script is:inline>
       // Cubrir el documento nuevo antes de pintar el fondo o resolver el ancla.
       try {

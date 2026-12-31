@@ -1,7 +1,7 @@
 // La cámara apunta al interior de la boca, sobre la lengua.
 const face = new Image()
 face.decoding='async'
-face.src='/images/brand/giancarlo.webp'
+face.src='/images/brand/giancarlo-cabeza.webp'
 const ink='#090918'
 export const poofDuration={out:1200,in:1500}
 const {sin,cos,PI} = Math
@@ -11,20 +11,6 @@ function ease(t:number) {
   const p=Math.max(0,Math.min(1,t))
   return p*p*(3-2*p)
 }
-
-// La boca ya está abierta en la foto. Conservar la cara completa en una
-// sola textura también evita una costura en el primer plano.
-function cutout() {
-  const piece=document.createElement('canvas')
-  piece.width=860
-  piece.height=560
-  const c=piece.getContext('2d')!
-  c.clip(new Path2D('M0 0H860V344Q645 365 618 361L608 359Q612 440 551 513Q503 579 411 532C348 501 302 462 301 448H0Z'))
-  c.drawImage(face,0,0,860,860)
-  return piece
-}
-
-let head:HTMLCanvasElement | undefined
 
 // Curvas lobuladas con un pequeño reborde de luz y sombra de tinta.
 function makeCloud() {
@@ -147,8 +133,7 @@ export function magic(canvas:HTMLCanvasElement) {
       c.scale(scale,scale)
       c.rotate(mix(tilt,.31,focus))
       c.translate(-mix(426,455,focus),-mix(273,424,focus))
-      head??=cutout()
-      c.drawImage(head,100,0,611,560,100,0,611,560)
+      c.drawImage(face,100,0,611,560,100,0,611,560)
       c.restore()
     }
     c.save()

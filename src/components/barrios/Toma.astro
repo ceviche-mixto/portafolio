@@ -1,0 +1,206 @@
+---
+import type {Language} from '../../lib/site'
+interface Props {lang:Language}
+const {lang}=Astro.props
+const es=lang==='es'
+---
+<div class="play toma">
+  <h2>{es?'Dirige una toma':'Direct a shot'}</h2>
+  <p>{es?'Elige un extremo, mueve la cámara o arrastra la escena, y rueda. Cada cuadro sale de una función del tiempo, como en el motor.':'Pick an end, move the camera or drag the scene, then roll. Every frame is a function of time, as in the engine.'}</p>
+  <div class="line">
+    <input type="range" min="0" max="149" value="0" aria-label={es?'Cuadro':'Frame'}/>
+    <output aria-live="off">001 / 150</output>
+  </div>
+  <div class="row">
+    <div class="choices" role="group" aria-label={es?'Encuadre que editas':'Frame you are editing'}>
+      <button data-end="0" aria-pressed="true">{es?'Inicio':'Start'}</button>
+      <button data-end="1" aria-pressed="false">{es?'Final':'End'}</button>
+    </div>
+    <select aria-label={es?'Curva del movimiento':'Motion curve'}>
+      {(es?['Suave','Lineal','Rebote']:['Smooth','Linear','Bounce']).map((name,i)=><option value={i}>{name}</option>)}
+    </select>
+  </div>
+  <div class="knobs">
+    <label>{es?'Giro':'Orbit'} <input type="range" data-key="around" min="-63" max="63" value="-24"/></label>
+    <label>{es?'Altura':'Lift'} <input type="range" data-key="lift" min="2" max="57" value="6"/></label>
+    <label>Zoom <input type="range" data-key="zoom" min="80" max="240" value="100"/></label>
+  </div>
+  <code>{es?'camara(t) = { giro, altura, zoom }':'camera(t) = { orbit, lift, zoom }'}</code>
+  <div class="actions">
+    <button class="button primary" data-roll>{es?'Rodar':'Roll'}</button>
+    <button class="button" data-film style="visibility:hidden">{es?'Grabar video':'Record video'}</button>
+    <p class="state" role="status"></p>
+  </div>
+</div>
+<script>
+  import {set,stage,wake,look,shoot} from '../../scripts/barrio'
+  import {mp4} from '../../scripts/mp4'
+  import {paused} from '../../scripts/motion'
+  import {clamp,smooth,rotZ,rotY} from '../../scripts/planet'
+
+  const es=document.documentElement.lang==='es', canvas=set.querySelector('canvas')!
+  const play=document.querySelector<HTMLElement>('.toma')!, $=<T extends Element>(q:string)=>play.querySelector<T>(q)!
+  const line=$<HTMLInputElement>('.line input'), count=$('output'), curve=$<HTMLSelectElement>('select'), code=$('code'), state=$('.state')
+  const knobs=play.querySelectorAll<HTMLInputElement>('[data-key]'), ends=play.querySelectorAll<HTMLButtonElement>('[data-end]'), roll=$<HTMLButtonElement>('[data-roll]'), film=$<HTMLButtonElement>('[data-film]')
+  const LAST=149, FPS=30
+
+  // Toda la toma es esto: dos encuadres y una curva. camera(t) no guarda nada entre cuadros.
+  const keys=[{around:-.42,lift:.10,zoom:1},{around:.34,lift:.26,zoom:1.45}]
+  const curves=[
+    (t:number)=>t*t*(3-2*t),
+    (t:number)=>t,
+    (t:number)=>t<1 ? 1-Math.exp(-6*t)*Math.cos(11*t) : 1,
+  ]
+  const camera=(t:number)=>{
+    const k=curves[+curve.value](t), [a,b]=keys, mix=(x:number,y:number)=>x+(y-x)*k
+    return {around:mix(a.around,b.around),lift:mix(a.lift,b.lift),zoom:a.zoom*(b.zoom/a.zoom)**k}
+  }
+
+  let frame=0, rolling=-1, touched=false
+  type Key=keyof typeof keys[0]
+  const scale=(key:string)=>key==='zoom' ? 100 : 180/Math.PI   // de la cámara al mando
+  const degrees=(v:number)=>Math.round(v*180/Math.PI)+'°', deci=(v:number)=>v.toFixed(2)
+  function show(cut=true) {
+    const shot=camera(frame/LAST)
+    look(shot,cut)
+    line.value=String(Math.round(frame))
+    count.textContent=String(Math.round(frame)+1).padStart(3,'0')+' / 150'
+    line.setAttribute('aria-valuetext',(es ? 'cuadro ' : 'frame ')+(Math.round(frame)+1)+', '+(frame/FPS).toFixed(1)+' s')
+    code.textContent=`camara(${deci(frame/FPS)}) = { giro: ${degrees(shot.around)}, altura: ${degrees(shot.lift)}, zoom: ${deci(shot.zoom)} }`
+    if (!es) code.textContent=`camera(${deci(frame/FPS)}) = { orbit: ${degrees(shot.around)}, lift: ${degrees(shot.lift)}, zoom: ${deci(shot.zoom)} }`
+    const end=frame===0 ? 0 : frame===LAST ? 1 : -1
+    ends.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===end)))
+    knobs.forEach(knob=>{
+      const key=knob.dataset.key as Key
+      knob.value=String(Math.round(shot[key]*scale(key)))
+      knob.setAttribute('aria-valuetext',key==='zoom' ? knob.value+' %' : knob.value+'°')
+    })
+  }
+  // Editar siempre toca un extremo: si estás en medio, el más cercano.
+  function edit(change:(key:typeof keys[0])=>void) {
+    if (film.disabled) return show()   // durante el rodaje no se toca la cámara
+    const end=frame<LAST/2 ? 0 : 1
+    touched=true; rolling=-1; frame=end*LAST
+    change(keys[end])
+    show()
+  }
+  ends.forEach((b,i)=>b.addEventListener('click',()=>{ if (film.disabled) return; touched=true; rolling=-1; frame=i*LAST; show(false) }))
+  line.addEventListener('input',()=>{ if (film.disabled) return; touched=true; rolling=-1; frame=+line.value; show() })
+  knobs.forEach(knob=>knob.addEventListener('input',()=>{ const key=knob.dataset.key as Key, value=+knob.value/scale(key); edit(k=>{ k[key]=value }) }))
+  curve.addEventListener('change',()=>{ if (!film.disabled) start() })
+
+  let from:{x:number,y:number} | undefined
+  canvas.classList.add('orbit')
+  canvas.addEventListener('pointerdown',e=>{ from={x:e.clientX,y:e.clientY}; canvas.setPointerCapture(e.pointerId) })
+  canvas.addEventListener('pointermove',e=>{
+    if (!from) return
+    const dx=e.clientX-from.x, dy=e.clientY-from.y
+    if (!dx && !dy) return
+    from={x:e.clientX,y:e.clientY}
+    edit(k=>{ k.around=clamp(k.around-dx*.005,-1.1,1.1); k.lift=clamp(k.lift+dy*.004,.03,1) })
+  })
+  for (const type of ['pointerup','pointercancel']) canvas.addEventListener(type,()=>{ from=undefined })
+
+  function start() {
+    touched=true
+    if (paused()) { frame=LAST; show(); return }
+    rolling=-.75; frame=0; show(false)
+    state.textContent=''
+  }
+  roll.addEventListener('click',start)
+
+  // El vídeo se rueda como en el motor: cuadro a cuadro, sin prisa, y con uno solo en tránsito hacia el codificador.
+  const SIDE=1080, config={codec:'avc1.640028',width:SIDE,height:SIDE,bitrate:9e6,framerate:FPS,avc:{format:'avc' as const}}
+  // El hueco del botón está reservado hasta que contesta el codificador y está montado el planeta.
+  const able='VideoEncoder' in window ? VideoEncoder.isConfigSupported(config).then(({supported})=>supported,()=>false) : Promise.resolve(false)
+  function say(text:string,aloud=true) { state.setAttribute('aria-live',aloud ? 'polite' : 'off'); state.textContent=text }
+  let url=''
+  film.addEventListener('click',async()=>{
+    const sky=new Image(), out=document.createElement('canvas'), c=out.getContext('2d')!, taken:Parameters<typeof mp4>[0]=[]
+    let avcC=new Uint8Array(), failed=false, encoder:VideoEncoder | undefined
+    out.width=out.height=SIDE
+    film.disabled=roll.disabled=true; rolling=-1; touched=true
+    say(es ? 'Rodando el video…' : 'Shooting the video…')
+    try {
+      sky.src='/sky.webp'
+      await sky.decode().catch(()=>{})
+      encoder=new VideoEncoder({
+        output(chunk,meta) {
+          const data=new Uint8Array(chunk.byteLength)
+          chunk.copyTo(data)
+          taken.push({data,key:chunk.type==='key'})
+          const extra=meta?.decoderConfig?.description
+          if (extra) avcC=new Uint8Array(ArrayBuffer.isView(extra) ? extra.buffer.slice(extra.byteOffset,extra.byteOffset+extra.byteLength) as ArrayBuffer : extra as ArrayBuffer)
+        },
+        error() { failed=true },
+      })
+      encoder.configure(config)
+      await shoot(SIDE,LAST+1,FPS,i=>{ frame=i; show() },async i=>{
+        const h=sky.naturalHeight
+        c.fillStyle='#090918'; c.fillRect(0,0,SIDE,SIDE)
+        if (h) c.drawImage(sky,(sky.naturalWidth-h)*.73,0,h,h,0,0,SIDE,SIDE)
+        c.drawImage(canvas,0,0)
+        const picture=new VideoFrame(out,{timestamp:i*1e6/FPS,duration:1e6/FPS})
+        try { encoder!.encode(picture,{keyFrame:i%60===0}) } finally { picture.close() }
+        say(es ? `Rodando el cuadro ${i+1} de ${LAST+1}` : `Shooting frame ${i+1} of ${LAST+1}`,false)
+        do await new Promise(done=>setTimeout(done)); while (!failed && encoder!.encodeQueueSize>1)
+        if (failed) throw new Error('Codificador')
+      })
+      await encoder.flush()
+      const file=mp4(taken,avcC,SIDE,SIDE,FPS), link=document.createElement('a'), size=(file.size/1e6).toFixed(1)
+      URL.revokeObjectURL(url)
+      link.href=url=URL.createObjectURL(file)
+      link.download=es ? 'mi-toma.mp4' : 'my-shot.mp4'
+      link.textContent=es ? `Descargar tu toma (MP4, ${size} MB)` : `Download your shot (MP4, ${size} MB)`
+      say('')
+      state.replaceChildren(link)
+    } catch {
+      say(es ? 'No se pudo grabar el video en este navegador.' : 'This browser could not record the video.')
+    }
+    if (encoder && encoder.state!=='closed') encoder.close()
+    film.disabled=roll.disabled=false
+  })
+
+  stage((p,delta)=>{
+    if (rolling!==-1) {
+      wake()
+      rolling+=delta
+      if (rolling>-.02 && rolling<0) rolling=0   // -1 significa parado
+      if (rolling>=0) { frame=Math.min(LAST,rolling*FPS); show() }
+      if (frame>=LAST) rolling=-1
+    }
+    // La claqueta golpea justo antes de rodar y la cámara de cine sigue la mirada.
+    const t=rolling<0 && rolling>-1 ? rolling+.75 : 9
+    p.acts={claqueta:rotZ(t<.28 ? .5 : t<.42 ? .5*(1-(t-.28)/.14) : t<9 ? .04*Math.exp(-(t-.42)*9) : .5*smooth(0,1,touched && frame<LAST ? .3 : 1)),camara:rotY(clamp(p.x,-1,1)*.3)}
+  },()=>able.then(ok=>{ film.hidden=!ok; film.style.visibility='' }))
+</script>
+<style>
+  .line {display:flex;align-items:center;gap:14px;margin-top:14px}
+  .line input {flex:1}
+  output {font:.92rem Plex,"Plex Fallback",monospace;color:var(--color-hud);white-space:pre}
+  input[type=range] {appearance:none;height:44px;background:none;cursor:ew-resize;min-width:0}
+  input[type=range]::-webkit-slider-runnable-track {height:26px;border-radius:5px;background:repeating-linear-gradient(90deg,#ffba94aa 0 2px,transparent 2px 6.71%),#2a1626}
+  input[type=range]::-moz-range-track {height:26px;border-radius:5px;background:repeating-linear-gradient(90deg,#ffba94aa 0 2px,transparent 2px 6.71%),#2a1626}
+  input[type=range]::-webkit-slider-thumb {appearance:none;width:12px;height:38px;margin-top:-6px;border-radius:4px;background:var(--color-hud);box-shadow:0 0 0 3px var(--color-obsidian)}
+  input[type=range]::-moz-range-thumb {width:12px;height:38px;border:none;border-radius:4px;background:var(--color-hud);box-shadow:0 0 0 3px var(--color-obsidian)}
+  input[type=range]:focus-visible {outline:3px solid var(--color-hud);outline-offset:2px;border-radius:8px}
+  .row {display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
+  .row .choices {margin:0}
+  .knobs {display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:6px}
+  label {display:grid;color:var(--color-muted);font-size:.92rem;min-width:0}
+  .knobs input {width:100%;margin-top:-8px;cursor:pointer}
+  .knobs input::-webkit-slider-runnable-track {height:6px;background:#4b2e44}
+  .knobs input::-moz-range-track {height:6px;background:#4b2e44}
+  .knobs input::-webkit-slider-thumb {width:20px;height:20px;margin-top:-7px;border-radius:50%}
+  .knobs input::-moz-range-thumb {width:20px;height:20px;border-radius:50%}
+  code {display:block;margin-top:2px;font:.84rem/1.5 Plex,"Plex Fallback",monospace;color:#ffb59c;min-height:1.5em}
+  @media(max-width:480px) {code {min-height:3em}}
+  .actions {margin-top:12px;flex-wrap:wrap}
+  select {height:44px;padding-inline:14px;border:1px solid var(--color-line);border-radius:24px;background:var(--color-obsidian);color:var(--color-ivory);font:inherit;cursor:pointer}
+  .state {flex:1 1 180px;min-height:1.4em;font-weight:600;line-height:1.4;color:var(--color-ivory);text-wrap:balance}
+  .state :global(a) {color:var(--color-hud);text-decoration:underline;text-underline-offset:4px}
+</style>
+<style is:global>
+  .orbit {cursor:grab;touch-action:pan-y}
+  .orbit:active {cursor:grabbing}
+</style>

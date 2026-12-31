@@ -29,8 +29,9 @@ if (links.length) {
     link.addEventListener('pointermove',event=>{
       if (!fine.matches || paused() || innerWidth<760) return
       if (preview.getAttribute('src')!==link.dataset.preview) preview.src=link.dataset.preview!
-      const x = event.clientX + 312 < innerWidth ? event.clientX+24 : event.clientX-304
-      const y = Math.min(innerHeight-196,Math.max(16,event.clientY-90))
+      const box = link.getBoundingClientRect()
+      const x = Math.min(innerWidth-296,Math.max(16,event.clientX-140))
+      const y = box.top>276 ? box.top-192 : box.bottom+12
       preview.style.translate = x+'px '+y+'px'
       preview.classList.add('visible')
     })

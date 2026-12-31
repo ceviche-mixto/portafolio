@@ -1,0 +1,123 @@
+---
+import type {Language} from '../../lib/site'
+import {sectors,tag} from '../../lib/shop'
+interface Props {lang:Language}
+const {lang}=Astro.props
+const es=lang==='es'
+---
+<div class="play caja">
+  <h2>{es?'Cobra según el negocio':'Take a payment, sector by sector'}</h2>
+  <p>{es?'Toca productos y el recibo gigante los imprime. Precios de ejemplo.':'Tap products and the giant receipt prints them. Sample prices.'}</p>
+  <div class="choices sectors" role="group" aria-label={es?'Tipo de negocio':'Business type'}>
+    {sectors.map(({name},i)=><button data-sector={i} aria-pressed={i===0}>{name[lang]}</button>)}
+  </div>
+  {sectors.map(({items},i)=><div class="items" hidden={i>0}>
+    {items.map((item,j)=><button data-item={j}><b>{item.name[lang]}</b><small>{tag(item,lang,item.stock)}</small></button>)}
+  </div>)}
+  <p class="state" role="status">{es?'Recibo vacío.':'Empty receipt.'}</p>
+  <div class="actions"><button class="button primary" data-pay disabled>{es?'Cobrar':'Charge'} <span></span></button></div>
+</div>
+<script>
+  import {stage,wake,cheer,look} from '../../scripts/barrio'
+  import {print,ink,chain,move,rotY,rotX,size,clamp,smooth,type Prop} from '../../scripts/planet'
+  import {sectors,money,tag,type Item} from '../../lib/shop'
+
+  const lang=document.documentElement.lang==='es' ? 'es' : 'en', es=lang==='es'
+  const play=document.querySelector<HTMLElement>('.caja')!, state=play.querySelector('.state')!
+  const pay=play.querySelector<HTMLButtonElement>('[data-pay]')!, total=pay.querySelector('span')!
+  const lists=play.querySelectorAll<HTMLElement>('.items'), tabs=play.querySelectorAll<HTMLButtonElement>('[data-sector]')
+  const stock=sectors[0].items.map(item=>item.stock!)
+  const close=innerWidth>800 ? {side:.06,aim:1.19,zoom:1.1} : {side:.03,aim:1.19,zoom:1.03}
+
+  let sector=0, sale:{item:Item,age:number}[]=[], torn=9, scan=9, paid=9
+  const hops:Record<string,number>={}
+  const sum=()=>sale.reduce((s,{item})=>s+item.price,0)
+  function tell(text?:string) {
+    const count=new Map<string,number>()
+    for (const {item} of sale) count.set(item.name[lang],(count.get(item.name[lang]) ?? 0)+1)
+    state.textContent=text ?? (sale.length ? [...count].map(([name,n])=>n>1 ? `${n} × ${name}` : name).join(', ')+'.' : es ? 'Recibo vacío.' : 'Empty receipt.')
+    pay.disabled=!sale.length
+    total.textContent=sale.length ? money(sum(),lang) : ''
+    lists[0].querySelectorAll('small').forEach((el,i)=>el.textContent=tag(sectors[0].items[i],lang,stock[i]))
+  }
+  tell()
+
+  tabs.forEach((tab,i)=>tab.addEventListener('click',()=>{
+    // Lo que no se cobra vuelve al almacén.
+    if (!sector) for (const {item} of sale) stock[sectors[0].items.indexOf(item)]++
+    sector=i; sale=[]; torn=0
+    tabs.forEach(t=>t.setAttribute('aria-pressed',String(t===tab)))
+    lists.forEach((list,j)=>list.hidden=i!==j)
+    hops[['caja2','mancuerna','burger'][i]]=0
+    tell(); wake()
+  }))
+  lists.forEach(list=>list.addEventListener('click',e=>{
+    const button=(e.target as Element).closest<HTMLButtonElement>('[data-item]')
+    if (!button) return
+    const i=+button.dataset.item!, item=sectors[sector].items[i]
+    if (sector===0 && !stock[i]) return tell(es ? `No quedan existencias de ${item.name.es.toLowerCase()}.` : `${item.name.en} is out of stock.`)
+    if (sector===0) stock[i]--
+    sale.push({item,age:0}); scan=0
+    hops[sector===0 ? ['caja0','caja1','caja2'][i] : sector===1 ? 'mancuerna' : 'burger']=0
+    look(close); tell()
+  }))
+  pay.addEventListener('click',()=>{
+    const amount=money(sum(),lang), until=new Date(Date.now()+(sale.some(s=>s.item.months===3) ? 91 : sale.some(s=>s.item.months) ? 30 : 0)*864e5).toLocaleDateString(es ? 'es-PE' : 'en-GB',{day:'numeric',month:'long'})
+    const text=[
+      es ? `Cobrado ${amount}. Las existencias ya están al día.` : `${amount} paid. Stock levels are up to date.`,
+      es ? `Cobrado ${amount}. Acceso activo hasta el ${until}.` : `${amount} paid. Access is active until ${until}.`,
+      es ? `Pedido en cocina y cuenta cobrada: ${amount}.` : `Order sent to the kitchen and bill settled: ${amount}.`,
+    ][sector]
+    paid=0; torn=0; sale=[]
+    tell(text); look(); cheer()
+  })
+
+  // Salto con giro: agacharse, subir y caer con un rebote.
+  const hop=(age:number,high:number)=>{ const j=clamp(age/.62), up=4*j*(1-j), land=age>.62 ? Math.exp(-(age-.62)*11)*Math.sin((age-.62)*34)*.12 : 0
+    return {up:high*up,turn:smooth(0,1,j)*Math.PI*2,squash:1+land-.16*Math.sin(clamp(age/.1)*Math.PI)*(age<.1 ? 1 : 0)} }
+  const navy=ink(0x33406e), grey=ink(0x8390bd), peach=ink(0xe0673c), blue=ink(0x2f7fe0)
+  let old:Prop[]=[], lines:Prop[]=[]
+  stage((pose,delta)=>{
+    torn+=delta; scan+=delta; paid+=delta
+    if (torn===delta) old=lines
+    // Papel: cabecera, una línea por producto y el total.
+    const shown=sale.slice(-6)
+    lines=[print(0,-.036,.05,blue,.010)]
+    shown.forEach((s,i)=>{
+      s.age+=delta
+      const k=smooth(0,.28,s.age), wide=.020+.0034*Math.min(9,s.item.name[lang].length)
+      lines.push(print(i+1.6,-.036,Math.max(.001,wide*k),navy),print(i+1.6,.036-.013*k,Math.max(.001,.013*k),grey))
+    })
+    if (shown.length) { const k=smooth(.1,.4,shown.at(-1)!.age); lines.push(print(shown.length+2.3,-.036,.026,peach,.010),print(shown.length+2.3,.036-.026*k,Math.max(.001,.026*k),peach,.010)) }
+    // Al cobrar o cambiar de negocio, el papel anterior sube y desaparece.
+    const gone=smooth(0,.4,torn)
+    pose.props={recibo:torn<.4 ? old.map(p=>({...p,m:chain(move(0,.16*gone,0),p.m)})) : lines}
+
+    pose.acts={}
+    for (const name in hops) {
+      const age=hops[name]+=delta
+      if (age>1.2) { delete hops[name]; continue }
+      const {up,turn,squash}=hop(age,name==='burger' ? .07 : .15)
+      pose.acts[name]=chain(move(0,up,0),rotY(turn+(name==='burger' ? pose.time*.8 : 0)),name==='mancuerna' ? rotX(turn) : size(1),size(1,squash,1))
+    }
+    // El lector barre el rótulo con cada producto.
+    if (scan<.5) pose.acts.lector=move(-.142+.284*smooth(0,.42,scan),0,0)
+    pose.lamps[1]=1.1+.55*Math.exp(-scan*5)+.8*Math.exp(-paid*2.4)
+    if (Object.keys(hops).length || scan<1 || torn<.5 || paid<2) wake()
+  })
+</script>
+<style>
+  .sectors {margin-top:14px}
+  .items {display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .items[hidden] {display:none}
+  .items button {min-height:60px;padding:8px 10px;text-align:left;border:1px solid var(--color-line);border-radius:12px;background:#0f1a33;line-height:1.25;transition:border-color .2s,translate .15s}
+  .items button:hover {border-color:#5ecfff}
+  .items button:active {translate:0 2px}
+  .items button:focus-visible {outline:3px solid var(--color-hud);outline-offset:3px}
+  .items b {display:block;font-weight:600;font-size:.98rem}
+  small {color:var(--color-muted);font-size:.86rem}
+  .state {margin-top:14px;font-weight:600;color:var(--color-ivory);min-height:1.5em}
+  .actions {margin-top:12px}
+  .button {gap:10px}
+  .button span:not(:empty) {font-variant-numeric:tabular-nums}
+</style>

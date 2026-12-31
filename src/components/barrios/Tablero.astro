@@ -1,0 +1,293 @@
+---
+import type {Language} from '../../lib/site'
+interface Props {lang:Language}
+const {lang}=Astro.props
+const es=lang==='es'
+---
+<div class="play ajedrez">
+  <h2>{es?'Hay mate en una':'Mate in one'}</h2>
+  <p class="lead">{es
+    ? 'Juegan blancas. Es la última jugada de la partida de la Ópera, París, 1858. Mueve sobre el tablero o deja que lo haga el robot.'
+    : 'White to move. This is the last move of the Opera Game, Paris, 1858. Play it on the board or let the robot do it.'}</p>
+  <p class="state" role="status">{es?'Tu turno.':'Your move.'}</p>
+  <p class="readout" aria-hidden="true"></p>
+  <div class="choices">
+    <button data-robot>{es?'Que juegue el robot':'Let the robot play'}</button>
+    <button data-new>{es?'Jugar una partida':'Play a full game'}</button>
+    <button data-undo hidden>{es?'Deshacer':'Undo'}</button>
+    <label hidden>{es?'Nivel':'Level'}
+      <select>{[800,1200,1600,2000,2400,2800].map(n=><option selected={n===1200}>{n}</option>)}</select>
+    </label>
+  </div>
+</div>
+<script>
+  import {set,stage,wake,cheer,look} from '../../scripts/barrio'
+  import {paused} from '../../scripts/motion'
+  import {cell,piece,chain,move,size,ink,clamp,smooth,CELL,MAN,OPERA,type Prop,type V} from '../../scripts/planet'
+  import {pin} from '../../scripts/pin'
+  import {game,type Info,type Move} from '../../lib/chess'
+
+  const es=document.documentElement.lang==='es'
+  const play=document.querySelector<HTMLElement>('.ajedrez')!, $=<T extends Element>(q:string)=>play.querySelector<T>(q)!
+  const state=$('.state'), readout=$('.readout'), level=$<HTMLSelectElement>('select')
+  const names=es ? ['peón','caballo','alfil','torre','dama','rey'] : ['pawn','knight','bishop','rook','queen','king']
+  const say=(spanish:string,english:string)=>{ state.textContent=es ? spanish : english }
+  const near=innerWidth>800 ? {lift:.95,aim:1.06,zoom:1.06} : {lift:.95,aim:1.01,zoom:.93}
+  const hold=[.052,.062,.064,.054,.072,.078]   // por dónde coge la pinza cada figura
+
+  interface Man { kind:number, sq:number, held?:V }
+  interface Trip { man:Man, to:number, robot:boolean, t:number, from:V, victim?:Man, promo:number }
+  let start=OPERA, g=game(start), men:Man[]=[], trips:Trip[]=[], puzzle=true, busy=false
+  let chosen=-1, targets:Move[]=[], last:number[]=[], then:(()=>void)|undefined
+  const spot=(sq:number):V=>cell(sq&7,7-(sq>>3))
+  const name=(sq:number)=>'abcdefgh'[sq&7]+((sq>>3)+1)
+
+  // El tablero de verdad es este: 64 botones transparentes pegados a la perspectiva del 3D.
+  const board=document.createElement('div')
+  board.className='mesa'
+  board.setAttribute('role','group')
+  board.setAttribute('aria-label',es ? 'Tablero. Muévete con las flechas.' : 'Chessboard. Use the arrow keys.')
+  const squares=Array.from({length:64},(_,i)=>{
+    const button=document.createElement('button')
+    button.dataset.sq=String((7-(i>>3))*8+(i&7))
+    button.tabIndex=-1
+    board.append(button)
+    return button
+  })
+  const button=(sq:number)=>squares[(7-(sq>>3))*8+(sq&7)]
+  button(3).tabIndex=0
+  set.append(board)
+
+  function label() {
+    const at=g.board()
+    for (let sq=0;sq<64;sq++) {
+      const kind=at[sq], goes=targets.some(m=>m.to===sq)
+      button(sq).setAttribute('aria-label',name(sq)+(kind===12 ? '' : ', '+names[kind%6]+(es ? (kind>5 ? ' negr' : ' blanc')+(kind%6===3 || kind%6===4 ? 'a' : 'o') : kind>5 ? ', black' : ', white'))+(goes ? (es ? ', destino' : ', legal move') : ''))
+      button(sq).setAttribute('aria-pressed',String(sq===chosen))
+    }
+  }
+  function deal() {
+    const at=g.board()
+    men=[]; trips=[]; chosen=-1; targets=[]
+    at.forEach((kind,sq)=>{ if (kind!==12) men.push({kind,sq}) })
+    label(); wake()
+  }
+  const mine=(sq:number)=>!busy && g.board()[sq]<6 && g.turn===0
+  function choose(sq:number) {
+    chosen=sq
+    targets=sq<0 ? [] : g.moves().filter(m=>m.from===sq && (!m.promo || m.promo===4))
+    label(); wake()
+  }
+
+  function go(m:Move, robot:boolean, next:()=>void) {
+    const number=g.fen().split(' ')[5]+(g.turn ? '…' : '.')
+    const travel=(from:number,to:number,victim?:number):Trip=>{
+      const man=men.find(x=>x.sq===from)!
+      const trip={man,to,robot,t:0,from:man.held ?? spot(from),victim:men.find(x=>x.sq===victim),promo:m.promo}
+      man.held=undefined
+      return trip
+    }
+    trips=[travel(m.from,m.to,m.flag===1 ? m.to^8 : m.to)]
+    if (m.flag===2) trips.push({...travel(m.to>m.from ? m.to+1 : m.to-2,m.to>m.from ? m.to-1 : m.to+1),robot:false,promo:0})
+    g.play(m.uci)
+    busy=true; last=[m.from,m.to]; then=next
+    choose(-1)
+    say(`${number}${m.san}`,`${number}${m.san}`)
+  }
+
+  function over() {
+    const s=g.state()
+    if (s==='playing' || s==='check') return false
+    if (s==='checkmate') {
+      const won=g.turn===1
+      if (won) cheer()
+      if (puzzle) say('17.Rd8#. Jaque mate, igual que Morphy.','17.Rd8#. Checkmate, just as Morphy played it.')
+      else if (won) say('Jaque mate. Ganan las blancas.','Checkmate. White wins.')
+      else say('Jaque mate. Gana el motor.','Checkmate. The engine wins.')
+    } else {
+      const why={stalemate:['ahogado','stalemate'],repetition:['triple repetición','threefold repetition'],fifty:['50 jugadas','the fifty-move rule'],material:['material insuficiente','insufficient material']}[s]
+      say('Tablas por '+why[0]+'.','Draw by '+why[1]+'.')
+    }
+    $<HTMLButtonElement>('[data-robot]').hidden=true
+    return true
+  }
+  // Tras cada jugada: fin, turno del motor o turno de quien mira.
+  function turn() {
+    busy=false
+    if (over()) return
+    if (g.turn===1) return ask(+level.value,true)
+    say(g.state()==='check' ? 'Jaque. Tu turno.' : 'Tu turno.',g.state()==='check' ? 'Check. Your move.' : 'Your move.')
+  }
+
+  // ceviCHESS en un hilo aparte: el mismo motor del proyecto, pasado de C++ a TypeScript.
+  let worker:Worker | undefined, ticket=0
+  function ask(elo:number, think:boolean) {
+    worker ??= new Worker(new URL('../../scripts/engine.worker.ts',import.meta.url),{type:'module'})
+    worker.onerror=()=>{
+      worker?.terminate(); worker=undefined; ticket++; busy=false
+      say(puzzle ? 'No se pudo cargar el motor.' : 'No se pudo cargar el motor. Deshaz la jugada para reintentar.',puzzle ? 'The engine could not load.' : 'The engine could not load. Undo your move to try again.')
+    }
+    const id=++ticket, side=g.turn ? -1 : 1
+    busy=true
+    if (think) say('El motor piensa…','The engine is thinking…')
+    worker.onmessage=({data}:MessageEvent<Info & {id:number,type:string}>)=>{
+      if (data.id!==ticket) return
+      const score=data.mate!==null ? '#'+data.mate*side : (data.score*side/100).toLocaleString(es ? 'es' : 'en',{minimumFractionDigits:2,signDisplay:'exceptZero'})
+      readout.textContent=`${es ? 'profundidad' : 'depth'} ${data.depth}   ${score}   ${data.nodes.toLocaleString(es ? 'es' : 'en')} ${es ? 'nodos' : 'nodes'}`
+      if (data.type==='best') go(g.moves().find(m=>m.uci===data.best)!,true,turn)
+    }
+    worker.postMessage({id,fen:start,moves:g.history.map(m=>m.uci),...(elo ? {elo} : {depth:7,movetime:900})})
+  }
+
+  function press(sq:number) {
+    if (busy) return
+    look(near)
+    const m=targets.find(t=>t.to===sq)
+    if (!m) return choose(mine(sq) && sq!==chosen ? sq : -1)
+    if (puzzle && !m.san.endsWith('#')) {
+      const man=men.find(x=>x.sq===chosen)!
+      if (man.held) { trips=[{man,to:man.sq,robot:false,t:0,from:man.held,promo:0}]; man.held=undefined }
+      choose(-1)
+      return say(m.san+' es legal, pero no da mate. Busca la torre.',m.san+' is legal, but it is not mate. Look at the rook.')
+    }
+    go(m,false,turn)
+  }
+
+  // Una figura alta tapa la casilla de detrás: al tocarla manda la figura que puede hacer algo, salvo que detrás haya un destino.
+  let view:Parameters<NonNullable<Parameters<typeof stage>[2]>>[0] | undefined
+  function under(e:PointerEvent | MouseEvent,ground:number) {
+    const box=set.getBoundingClientRect(), x=e.clientX-box.left, y=e.clientY-box.top, legal=(sq:number)=>targets.some(m=>m.to===sq)
+    const able=new Set(g.moves().map(m=>m.from)), rank=(sq:number)=>(legal(sq) ? 200 : able.has(sq) ? 100 : 0)-(sq>>3)
+    let figure=-1
+    for (const {kind,sq} of men) {
+      const [px,,pz]=spot(sq), a=view!.spot('tablero',px,0,pz), b=view!.spot('tablero',px,hold[kind%6],pz), side=view!.spot('tablero',px+CELL*.34,0,pz)
+      const t=clamp(((x-a[0])*(b[0]-a[0])+(y-a[1])*(b[1]-a[1]))/((b[0]-a[0])**2+(b[1]-a[1])**2))
+      if (Math.hypot(x-a[0]-(b[0]-a[0])*t,y-a[1]-(b[1]-a[1])*t)<Math.hypot(side[0]-a[0],side[1]-a[1]) && (figure<0 || rank(sq)>rank(figure))) figure=sq
+    }
+    return figure>=0 && (legal(figure) || !legal(ground)) ? figure : ground
+  }
+  let drag:{man:Man,from:number,moved:boolean} | undefined
+  const place=(e:PointerEvent):V=>[(clamp(e.offsetX,0,640)/640-.5)*8*CELL,.03,(clamp(e.offsetY,0,640)/640-.5)*8*CELL]
+  let hand=''
+  board.addEventListener('pointerdown',e=>{
+    hand=e.pointerType
+    if (hand==='touch' || e.button || !view) return
+    e.preventDefault()
+    const sq=under(e,+(e.target as HTMLElement).dataset.sq!), was=chosen
+    if (targets.some(m=>m.to===sq)) return press(sq)
+    if (!mine(sq)) return press(sq)
+    if (was!==sq) press(sq)
+    drag={man:men.find(m=>m.sq===sq)!,from:was===sq ? sq : -1,moved:false}
+    board.setPointerCapture(e.pointerId)
+  })
+  board.addEventListener('pointermove',e=>{
+    if (!drag) return
+    const at=place(e)
+    if (!drag.moved && Math.hypot(at[0]-spot(drag.man.sq)[0],at[2]-spot(drag.man.sq)[2])<CELL*.6) return
+    drag.moved=true; drag.man.held=at
+    wake()
+  })
+  board.addEventListener('pointerup',e=>{
+    if (!drag) return
+    const {man,moved,from}=drag, at=place(e)
+    drag=undefined
+    if (!moved) { if (from>=0) choose(-1); return }
+    const file=clamp(Math.floor(at[0]/CELL+4),0,7), row=clamp(Math.floor(at[2]/CELL+4),0,7), sq=(7-row)*8+file
+    if (targets.some(m=>m.to===sq)) return press(sq)
+    trips=[{man,to:man.sq,robot:false,t:0,from:at,promo:0}]
+    man.held=undefined
+    wake()
+  })
+  board.addEventListener('pointercancel',()=>{ if (drag) { drag.man.held=undefined; drag=undefined; wake() } })
+  // Dedo, teclado y lectores de pantalla llegan como clic. El ratón y el lápiz ya han jugado al pulsar.
+  board.addEventListener('click',e=>{
+    const sq=+(e.target as HTMLElement).dataset.sq!, tool=e.detail ? hand : ''
+    hand=''
+    if (view && (!tool || tool==='touch')) press(tool ? under(e,sq) : sq)
+  })
+  board.addEventListener('keydown',e=>{
+    const step=({ArrowUp:8,ArrowDown:-8,ArrowLeft:-1,ArrowRight:1} as Record<string,number>)[e.key], sq=+(e.target as HTMLElement).dataset.sq!
+    if (e.key==='Escape') return choose(-1)
+    if (!step) return
+    e.preventDefault()
+    const to=sq+step
+    if (to<0 || to>63 || (Math.abs(step)===1 && to>>3!==sq>>3)) return
+    button(sq).tabIndex=-1; button(to).tabIndex=0; button(to).focus()
+  })
+
+  $('[data-robot]').addEventListener('click',()=>{ if (!busy) { look({lift:.86,aim:1.08}); choose(-1); ask(0,false) } })
+  $('[data-new]').addEventListener('click',()=>{
+    ticket++; busy=false; puzzle=false; start='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'; g=game(start); last=[]
+    $('h2').textContent=es ? 'Tú contra ceviCHESS' : 'You against ceviCHESS'
+    $('.lead').textContent=es ? 'El motor del proyecto corre en tu navegador y el robot mueve por las negras.' : 'The project’s engine runs in your browser and the robot moves for Black.'
+    $('[data-new]').textContent=es ? 'Empezar de nuevo' : 'Start over'
+    for (const hidden of play.querySelectorAll<HTMLElement>('[hidden]')) hidden.hidden=false
+    readout.textContent=''
+    look(near)
+    deal(); turn()
+  })
+  $('[data-undo]').addEventListener('click',()=>{
+    if (!g.history.length || (busy && trips.length)) return
+    ticket++
+    do g.undo(); while (g.turn===1)
+    last=[]; busy=false
+    $<HTMLButtonElement>('[data-robot]').hidden=false
+    deal(); turn()
+  })
+
+  deal()
+  const peach=ink(0xffba94), coral=ink(0xff6a4d), past=[ink(0xa87a26),ink(0xf0cf74)].map(c=>c.map(v=>v*.7))
+  stage((pose,delta,v)=>{
+    const props:Prop[]=[], still=paused()
+    const light=(sq:number,tint:number[],w:number)=>{ const [x,,z]=spot(sq); props.push({part:'luz',tint,m:chain(move(x,0,z),size(w,.0012,w),move(0,0,0))}) }
+    for (const sq of last) if (sq!==chosen) light(sq,past[(sq^sq>>3)&1],CELL*.98)
+    if (chosen>=0) light(chosen,peach,CELL*.98)
+    for (const m of targets) light(m.to,m.captured===12 ? peach : coral,CELL*(m.captured===12 ? .32 : .98))
+    let acts=v.carry([0,0,0],[0,0,0],0,.1).acts
+    for (const man of men) {
+      const trip=trips.find(t=>t.man===man), killer=trips.find(t=>t.victim===man)
+      let at=man.held ?? spot(man.sq), s=MAN
+      if (trip) {
+        trip.t=still ? 1 : trip.t+delta/(trip.robot ? 2.6 : .4)
+        if (trip.robot) { const c=v.carry(trip.from,spot(trip.to),clamp(trip.t),hold[man.kind%6]); at=c.at; acts=c.acts }
+        else { const k=smooth(0,1,trip.t), to=spot(trip.to); at=trip.from.map((a,i)=>a+(to[i]-a)*k) as V; at[1]+=.16*k*(1-k) }
+      }
+      // La pieza comida salta fuera antes de que llegue la otra.
+      if (killer) { const k=killer.robot ? smooth(.30,.42,killer.t) : smooth(.35,.95,killer.t); s*=1-k; at=[at[0],.05*k,at[2]] }
+      if (s>.001) props.push(piece(man.kind,at,s))
+    }
+    pose.props={tablero:props}
+    pose.acts=acts
+    if (trips.length) {
+      wake()
+      if (trips.every(t=>t.t>=1)) {
+        for (const {man,to,victim,promo} of trips) {
+          man.sq=to
+          if (promo) man.kind+=promo
+          if (victim) men=men.filter(m=>m!==victim)
+        }
+        trips=[]
+        label()
+        const next=then; then=undefined
+        next?.()
+      }
+    }
+  },undefined,v=>{
+    view=v
+    const c=4*CELL
+    board.style.transform=pin(640,[v.spot('tablero',-c,0,-c),v.spot('tablero',c,0,-c),v.spot('tablero',c,0,c),v.spot('tablero',-c,0,c)])
+  })
+</script>
+<style is:global>
+  .mesa {position:absolute;left:0;top:0;width:640px;height:640px;transform-origin:0 0;display:none;grid-template:repeat(8,1fr)/repeat(8,1fr);cursor:pointer}
+  .live .mesa {display:grid}
+  .mesa button {min-width:0;outline-offset:-6px}
+  .mesa button:focus-visible {outline:6px solid var(--color-hud)}
+</style>
+<style>
+  .state {margin-top:14px;font-weight:600;color:var(--color-ivory);min-height:1.5em}
+  .readout {font:.86rem Plex,"Plex Fallback",monospace;color:var(--color-muted);white-space:pre-wrap;min-height:1.5em}
+  label {display:flex;align-items:center;gap:8px;color:var(--color-muted)}
+  label[hidden] {display:none}
+  select {height:44px;padding-inline:12px;border:1px solid var(--color-line);border-radius:22px;background:var(--color-obsidian);color:var(--color-ivory);font:inherit;cursor:pointer}
+</style>

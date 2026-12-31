@@ -78,14 +78,17 @@ function accretion() {
 
 export function skyLayer(){
   const disk=accretion()
-  return (c:CanvasRenderingContext2D,w:number,h:number,t:number,s:number,x:number,y:number,dawn:number,diskY:number)=>{
+  return (c:CanvasRenderingContext2D,w:number,h:number,t:number,s:number,x:number,y:number,dawn:number,diskY:number,near:{show:number,x:number,y:number,unit:number})=>{
     const mobile=w<=800
     // Plano lejano: la cámara apenas desplaza el horizonte. Las dos lunas
     // y el volumen tipográfico en primer plano recorren distancias mayores.
     const size=Math.min(w*(mobile?.39:.22),h*.42,370)
     const home=1-Math.min(1,s*1.45)
-    const left=w*(mobile?.822+.047*home:.852)-size*.024*Math.sin(s*.72)+x*3
-    const top=diskY*home+(1-home)*Math.max(126,h*(mobile?.212:.244))-h*.042*Math.sin(s*.61)+y*2
+    // Con el planeta a la vista el disco asoma tras su horizonte, nunca tras el texto.
+    const mix=(a:number,b:number)=>a+(b-a)*near.show
+    const left=mix(w*(mobile?.822+.047*home:.852)-size*.024*Math.sin(s*.72),near.x+near.unit*.86)+x*3
+    const top=mix(diskY*home+(1-home)*Math.max(126,h*(mobile?.212:.244))-h*.042*Math.sin(s*.61),near.y-near.unit*.98)+y*2
+    const quiet=1-.82*Math.min(1,Math.max(0,(s-6.2)/.6))
     c.save()
     // Desviar la luz de las estrellas cercanas al borde de la sombra.
     for(let i=1;i<=175;i++){
@@ -97,9 +100,10 @@ export function skyLayer(){
       c.fillStyle=i%3?'#b4c4ff':'#ffcd99'
       c.fillRect(left+dx*scale,top+dy*scale,i%9?1:2,1.5)
     }
-    c.globalAlpha=dawn*((mobile?.67:.74)-.38*Math.min(1,s))
+    c.globalAlpha=quiet*dawn*((mobile?.67:.74)-.38*Math.min(1,s)+.22*near.show)
     const span=size*(.35+.65*dawn)
     c.drawImage(disk,left-span/2,top-span*.296,span,span*.5926)
+    c.globalAlpha*=1-near.show   // con el planeta delante, los otros dos sobran
     for(let n=0;n<2;n++){
       const r=Math.min(w,h)*(n?.016:.042)
       const px=w*(n?.93:.095)+x*(n?9:22)

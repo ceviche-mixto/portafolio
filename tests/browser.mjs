@@ -3,7 +3,9 @@ import {mkdir,readFile,writeFile} from 'node:fs/promises'
 import {chromium} from 'playwright'
 
 const baseURL=process.env.PREVIEW_URL || 'http://localhost:4321'
-const browser=await chromium.launch({channel:'chrome'})
+// Playwright apaga la caché de «Atrás», que es la que permite volver de una ficha sin recargar. El micrófono es de mentira.
+const browser=await chromium.launch({channel:'chrome',ignoreDefaultArgs:['--disable-back-forward-cache'],
+  args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']})
 const ids=['gradeo','onectrl','studio','a21','londres','cevichess']
 const results=[],failures=[]
 await mkdir('.qa',{recursive:true})
@@ -28,8 +30,7 @@ async function playing(page,selector='main video') {
   },selector)
   const info=await video.evaluate(v=>[v.readyState,v.paused,v.currentTime,v.loop,v.muted,v.playsInline,v.autoplay])
   assert.ok(info[0]>=2 && !info[1] && info.slice(3).every(Boolean))
-  await page.waitForTimeout(220)
-  assert.notEqual(await video.evaluate(v=>v.currentTime),info[2])
+  await page.waitForFunction(([selector,time])=>document.querySelector(selector).currentTime!==time,[selector,info[2]])
   await video.evaluate(v=>{v.currentTime=v.duration-.15})
   await page.waitForFunction(selector=>{
     const v=document.querySelector(selector)
@@ -117,15 +118,18 @@ async function enterProjects(page,tag,mobile) {
   const scroll=()=>mobile?swipe(page,false):page.mouse.wheel(0,130)
   if(fits) {
     assert.ok(await page.evaluate(()=>document.querySelector('.hero .actions').getBoundingClientRect().bottom<=innerHeight+2))
-    await scroll()
-    if(!mobile) await page.keyboard.press('PageDown')
-    await page.waitForTimeout(250)
-    assert.equal(await page.evaluate(()=>scrollY),0)
+    // Un roce de la rueda no saca de la portada; un gesto claro la abre con el guiño.
+    if(!mobile) {
+      await page.mouse.wheel(0,20)
+      await page.waitForTimeout(250)
+      assert.equal(await page.locator('html.iris-active').count(),0)
+      assert.equal(await page.evaluate(()=>scrollY),0)
+    }
   }
   const cta=page.locator('.hero .primary')
-  if(mobile) await cta.tap()
-  else if(tag==='en-1440') await cta.press('Enter')
-  else await cta.click()
+  if(fits && (mobile?tag.startsWith('en'):tag==='es-1440')) await scroll()
+  else if(mobile) await cta.tap()
+  else await cta.press('Enter')
   if(fits) {
     await page.waitForSelector('html.iris-active.winking')
     if(tag==='es-1440') await page.screenshot({path:'.qa/guino.png'})
@@ -143,7 +147,7 @@ async function enterProjects(page,tag,mobile) {
 }
 
 async function home(page,tag,path,mobile,errors) {
-  await page.locator('.hero .puppet img[src="/images/brand/giancarlo.webp"]').first().evaluate(img=>img.decode())
+  await page.locator('.hero .puppet img[src="/images/brand/giancarlo-cuerpo.webp"]').first().evaluate(img=>img.decode())
   assert.equal(await page.locator('[data-mode],[data-motion],a[download],#mic').count(),0)
   assert.equal(await page.locator('.hero .button').last().getAttribute('href'),path+'cv')
   assert.equal(await page.locator('footer a.email').getAttribute('href'),'mailto:giancarlolarios123@gmail.com')
@@ -182,6 +186,11 @@ async function home(page,tag,path,mobile,errors) {
       await area.locator('h2 a').hover()
       await page.waitForSelector('.hover-preview.visible')
       await page.mouse.move(0,0)
+      // Pulsar el barrio que asoma a la derecha del planeta lleva al proyecto siguiente.
+      await page.waitForFunction(()=>document.querySelector('.planet')?.style.visibility==='visible')
+      const shot=await area.locator('.zoomable:visible').boundingBox()
+      await page.mouse.click(shot.x+shot.width+46,shot.y-5)
+      await atProject(page,ids[1])
     }
   }
   await page.keyboard.press('ArrowDown')
@@ -217,6 +226,68 @@ function confidential(copy) {
   assert.doesNotMatch(copy,/sql|\brls\b|schema|repositorio privado|private repo|\btablas?\b|\btable names?\b|\bqueries\b|\w+_\w+/i)
 }
 
+// Cada ficha se juega con sus propios mandos: el 3D responde en el lienzo y el resultado se lee en la página.
+async function play(page,id) {
+  await page.waitForSelector('.set.live',{state:'attached'})
+  const demo=page.locator('.play')
+  const says=async text=>{
+    await page.waitForFunction(([source])=>new RegExp(source).test(document.querySelector('.play .state').textContent),[text.source])
+  }
+  if(id==='gradeo') {
+    await says(/^3 /)
+    await demo.locator('[data-solve]').click()
+    await says(/^(Sin cruces|No clashes)/)
+    assert.equal(await demo.locator('.clash').count(),0)
+  }
+  if(id==='onectrl') {
+    const rice=demo.locator('.items:not([hidden]) [data-item="0"]')
+    assert.ok(await demo.locator('[data-pay]').isDisabled())
+    await rice.click()
+    await rice.click()
+    assert.match(await rice.innerText(),/\b10\b/)
+    await demo.locator('[data-pay]').click()
+    await says(/49\.80/)
+    confidential(await demo.innerText())
+  }
+  if(id==='studio') {
+    const frame=demo.locator('output'), code=demo.locator('code')
+    await demo.locator('.line input').press('End')
+    assert.equal(await frame.innerText(),'150 / 150')
+    const before=await code.innerText()
+    await demo.locator('[data-key="around"]').press('ArrowRight')
+    assert.notEqual(await code.innerText(),before)
+    await demo.locator('[data-roll]').click()
+    await page.waitForFunction(()=>document.querySelector('.toma output').textContent==='001 / 150')
+    await page.waitForFunction(()=>document.querySelector('.toma output').textContent==='150 / 150')
+  }
+  if(id==='a21') {
+    const hour=demo.locator('input'), clock=demo.locator('output b')
+    await hour.press('Home')
+    assert.equal(await clock.innerText(),'5:00')
+    await hour.press('End')
+    assert.equal(await clock.innerText(),'22:00')
+  }
+  if(id==='londres') {
+    const mic=demo.locator('[data-mic]'), freeze=demo.locator('[data-freeze]')
+    await freeze.click()
+    assert.equal(await freeze.getAttribute('aria-pressed'),'true')
+    await freeze.click()
+    await mic.click()
+    await says(/^(Te escucho|Silencio|Listening|Silence)/)
+    await mic.click()
+    await says(/^(Señal|Sample)/)
+  }
+  if(id==='cevichess') {
+    // Solo con el teclado: torre de d1 a d8, mate.
+    await page.locator('[data-sq="3"]').press('Enter')
+    for(let rank=0;rank<7;rank++) await page.keyboard.press('ArrowUp')
+    assert.match(await page.evaluate(()=>document.activeElement.getAttribute('aria-label')),/^d8, (destino|legal move)/)
+    await page.keyboard.press('Enter')
+    await says(/^17\.Rd8#\. /)
+  }
+  await page.evaluate(()=>document.activeElement.blur())
+}
+
 async function study(page,tag,id,path,errors) {
   if(id==='onectrl') confidential(await page.locator('main').innerText())
   const note=await page.locator('video').count()?await playing(page):''
@@ -225,7 +296,7 @@ async function study(page,tag,id,path,errors) {
   const row=await inspect(page,tag+'-'+id,false,errors)
   row.note=note
   assert.equal(await page.locator('.next').getAttribute('href'),path+ids[(ids.indexOf(id)+1)%ids.length])
-  for (const trigger of await page.locator('.lead .zoomable').all()) await zoom(page,trigger,'button')
+  await play(page,id)
   const buttons=page.locator('.gallery .choices button')
   for(const [i,button] of (await buttons.all()).entries()){
     await button.click()
@@ -359,7 +430,7 @@ async function check(lang,width,height) {
             return external ? link.target!=='_blank' || !link.relList.contains('noopener') : !!link.target
           }).map(a=>a.href),
           ...[...document.querySelectorAll('video')].filter(v=>v.controls!==!!v.closest('.studio,[data-project="studio"]') || !v.loop || !v.muted || !v.playsInline).map(v=>v.outerHTML),
-          ...[...document.querySelectorAll('main img:not(.zoomable img,.faces img[alt=""],[data-clip] img[alt=""],.puppet img[alt=""])')].map(img=>img.src)
+          ...[...document.querySelectorAll('main img:not(.zoomable img,.faces img[alt=""],[data-clip] img[alt=""],.puppet img[alt=""],.set img)')].map(img=>img.src)
         ]),[])
         if(id==='home') await home(page,tag,path,mobile,errors)
         else if(id==='cv') await cv(page,tag,lang,errors)
@@ -392,6 +463,99 @@ async function follow(page,selector,url,effect) {
   await page.locator('html[data-arrival]').waitFor({state:'detached'})
   assert.deepEqual(await page.evaluate(()=>[sessionStorage.getItem('qa-departure'),window.arrival??null]),
     [effect,effect],url)
+}
+
+// De la portada a una ficha, de ahí a la siguiente y vuelta, sin tapar nunca la página. Escape llega antes.
+async function trips() {
+  const page=await browser.newPage({baseURL,viewport:{width:1440,height:900}}), errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  const enter=async (id,rest=900)=>{
+    await page.waitForFunction(()=>document.querySelector('.planet').style.visibility==='visible' && !document.querySelector('html.dive-active'))
+    await page.waitForTimeout(rest)
+    await page.locator('#'+id+' .primary').click()
+    await page.waitForSelector('html.dive-active')
+  }
+  try {
+    await page.addInitScript(()=>{
+      sessionStorage.setItem('gl-boot','1')
+      // Cambiar el tamaño vacía el lienzo: cuenta los cuadros que terminan sin haberlo vuelto a dibujar.
+      if (location.pathname!=='/') return
+      const size=Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype,'height'), gl=WebGL2RenderingContext.prototype, paint=gl.drawArrays, empty=new Set()
+      window.blank=0
+      Object.defineProperty(HTMLCanvasElement.prototype,'height',{...size,set(v){size.set.call(this,v); if (this.closest('.planet')) empty.add(this)}})
+      gl.drawArrays=function(...a){if (!this.getParameter(this.FRAMEBUFFER_BINDING)) empty.delete(this.canvas); return paint.apply(this,a)}
+      const watch=()=>requestAnimationFrame(()=>{setTimeout(()=>{window.blank+=empty.size}); watch()})
+      watch()
+    })
+    await page.goto('/#gradeo')
+    await enter('gradeo',3600)   // con la portada ya en reposo, que dibuja la mitad de los cuadros
+    await page.waitForURL('/proyectos/gradeo')
+    assert.equal(await page.locator('html').getAttribute('data-arrival'),'dive')
+    await page.waitForSelector('.set.live',{state:'attached'})
+    await page.locator('.next').click()
+    await page.waitForSelector('.trip canvas')
+    await page.waitForURL('/proyectos/onectrl')
+    await page.waitForSelector('.set.live',{state:'attached'})
+    await page.locator('.return a').click()
+    // Una página restaurada no vuelve a emitir «load».
+    await page.waitForURL('/#gradeo',{waitUntil:'commit'})
+    assert.ok(await page.evaluate(()=>performance.getEntriesByType('navigation')[0].type!=='back_forward'),'La portada debe volver sin recargarse')
+    await page.locator('html.dive-active').waitFor({state:'detached'})
+    await atProject(page,'onectrl')
+    await page.waitForFunction(()=>document.querySelector('.planet canvas').clientWidth<innerWidth)
+    await page.waitForTimeout(200)
+    assert.equal(await page.evaluate(()=>window.blank),0,'El planeta no puede quedarse vacío al aterrizar')
+    await enter('onectrl')
+    await page.waitForURL('/proyectos/onectrl')
+    await page.waitForSelector('.set.live',{state:'attached'})
+    // Girar el móvil o cambiar la ventana, en la ficha o en la portada, no cambia de proyecto.
+    await page.setViewportSize({width:820,height:1100})
+    await page.locator('.return a').click()
+    await page.waitForURL('/#gradeo',{waitUntil:'commit'})
+    await page.locator('html.dive-active').waitFor({state:'detached'})
+    await atProject(page,'onectrl')
+    await page.setViewportSize({width:1440,height:900})
+    await atProject(page,'onectrl')
+    await enter('onectrl')
+    const start=Date.now()
+    await page.keyboard.press('Escape')
+    await page.waitForURL('/proyectos/onectrl')
+    assert.ok(Date.now()-start<1100,'Escape debe saltarse el viaje')
+    assert.equal(await page.locator('html[data-arrival]').count(),0)
+    // Con una ventana hija el navegador no guarda la portada: la vuelta la recarga y también llega al último proyecto.
+    const [child]=await Promise.all([page.waitForEvent('popup'),page.evaluate(()=>{open('about:blank')})])
+    await page.goto('/#gradeo')
+    await page.locator('#gradeo .actions a').nth(1).click()
+    await page.waitForURL('/proyectos/gradeo#demo')
+    await page.waitForSelector('.set.live',{state:'attached'})
+    await page.locator('.next').click()
+    await page.waitForURL('/proyectos/onectrl')
+    await page.waitForSelector('.set.live',{state:'attached'})
+    await page.locator('.return a').click()
+    await page.waitForURL('/#gradeo')
+    assert.equal(await page.evaluate(()=>performance.getEntriesByType('navigation')[0].type),'back_forward')
+    await page.locator('html[data-arrival]').waitFor({state:'detached'})
+    await atProject(page,'onectrl')
+    await child.close()
+    await page.goto('/proyectos/onectrl')
+    // En pausa se cambia de página sin ninguna animación.
+    await page.emulateMedia({reducedMotion:'reduce'})
+    await page.locator('.next').click()
+    await page.waitForURL('/proyectos/studio')
+    assert.equal(await page.locator('html[data-arrival],.trip').count(),0)
+    // Y las demos llegan a su resultado de una vez, sin seguir dibujando.
+    await page.goto('/proyectos/gradeo')
+    await page.waitForSelector('.set.live',{state:'attached'})
+    await page.locator('[data-solve]').click()
+    await page.waitForTimeout(400)
+    assert.equal(await page.evaluate(()=>new Promise(resolve=>{
+      const ask=window.requestAnimationFrame
+      let asked=0
+      window.requestAnimationFrame=f=>{asked++; return ask(f)}
+      setTimeout(()=>resolve(asked),400)
+    })),0,'En pausa no debe quedar ningún bucle')
+    assert.deepEqual(errors,[])
+  } finally {await page.close()}
 }
 
 async function boot(){
@@ -442,6 +606,7 @@ async function boot(){
 
 try {
   await boot()
+  await trips()
   for(const [w,h] of [[320,568],[1440,900],[375,812]]) {
     for(const lang of ['es','en'])await check(lang,w,h)
   }

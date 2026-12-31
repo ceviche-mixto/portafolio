@@ -1,0 +1,106 @@
+---
+import type {Language} from '../../lib/site'
+import {sun,place,type Season} from '../../lib/sun'
+interface Props {lang:Language}
+const {lang}=Astro.props
+const es=lang==='es'
+const FROM=300, TO=1320, DAWN=320   // de 5:00 a 22:00
+// El arco se dibuja de horizonte a horizonte.
+const curve=(season:Season)=>'M'+Array.from({length:205},(_,i)=>FROM+i*5).filter(x=>sun(x,season).altitude>-1)
+  .map(x=>((x-FROM)/(TO-FROM)*100).toFixed(2)+' '+(76-sun(x,season).altitude).toFixed(1)).join('L')
+const seasons=[['june',es?'21 de junio':'21 June'],['december',es?'21 de diciembre':'21 December']] as const
+---
+<div class="play sol" data-es={es||undefined}>
+  <h2>{es?'Mueve el sol':'Move the sun'}</h2>
+  <p>{es?'Arrastra la hora y mira cómo entra la luz. Es la posición real del sol en Chiclayo.':'Drag the time and watch the light shift. This is the real position of the sun in Chiclayo, Peru.'}</p>
+  <div class="path">
+    <svg viewBox="0 0 100 92" preserveAspectRatio="none" aria-hidden="true">
+      {seasons.map(([key])=><path data-curve={key} d={curve(key)}/>)}
+      <path class="ground" d="M0 76H100"/>
+    </svg>
+    {[6,9,12,15,18,21].map(h=><span style={{left:(h*60-FROM)/(TO-FROM)*100+'%'}}>{h}</span>)}
+    <i class="down" style={{translate:place(DAWN,'june')}}></i>
+    <input type="range" min={FROM} max={TO} step="5" value={DAWN} aria-label={es?'Hora del día':'Time of day'}/>
+  </div>
+  <div class="row">
+    <output aria-live="off"><b>5:20</b> <span>{es?'noche':'night'}</span></output>
+    <div class="choices" role="group" aria-label={es?'Fecha':'Date'}>
+      {seasons.map(([key,label])=><button data-season={key} aria-pressed={key==='june'}>{label}</button>)}
+    </div>
+  </div>
+</div>
+<script>
+  import {barrio,stage,wake} from '../../scripts/barrio'
+  import {paused} from '../../scripts/motion'
+  import {smooth} from '../../scripts/planet'
+  import {sun,place,type Season} from '../../lib/sun'
+
+  const play=document.querySelector<HTMLElement>('.sol')!, es='es' in play.dataset
+  const input=play.querySelector('input')!, disc=play.querySelector('i')!, clock=play.querySelector('b')!, height=play.querySelector('output span')!
+  const buttons=play.querySelectorAll<HTMLButtonElement>('[data-season]')
+  const mix=(a:number[],b:number[],t:number,k=1)=>a.map((v,i)=>(v+(b[i]-v)*t)*k)
+  const goal=980, dawn=320
+  let season:Season='june', shown=dawn, intro=-1, risen=false, leaving=false
+
+  function label() {
+    const minutes=Math.round(shown/5)*5, {altitude}=sun(minutes,season), degrees=Math.round(altitude)
+    clock.textContent=Math.floor(minutes/60)+':'+String(minutes%60).padStart(2,'0')
+    height.textContent=degrees>0 ? (es ? 'sol a ' : 'sun at ')+degrees+'°' : altitude>-6 ? (es ? 'penumbra' : 'twilight') : (es ? 'noche' : 'night')
+    input.setAttribute('aria-valuetext',clock.textContent+', '+height.textContent)
+    disc.style.translate=place(shown,season)
+    disc.classList.toggle('down',altitude<-1)
+  }
+  function set(minutes:number) { shown=minutes; label(); wake() }
+  input.addEventListener('input',()=>{ intro=-1; set(+input.value) })
+  for (const button of buttons) button.addEventListener('click',()=>{
+    season=button.dataset.season as Season
+    buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
+    play.dataset.season=season
+    set(shown)
+  })
+  label()
+
+  // Al llegar es de noche, como en la portada: amanece solo y enseña qué hace el mando. Al volver a ella, anochece.
+  barrio.addEventListener('leave',()=>{ intro=-1; leaving=true; wake() })
+  document.addEventListener('dive-end',()=>{ if (leaving) { leaving=false; set(+input.value) } })
+  stage((pose,delta)=>{
+    if (intro>=0) {
+      intro+=delta/3.6
+      shown=dawn+(goal-dawn)*smooth(0,1,intro)
+      if (intro>=1 || paused()) { shown=goal; intro=-1 }
+      input.value=String(Math.round(shown))
+      label(); wake()
+    }
+    if (leaving) shown+=(dawn-shown)*(1-Math.exp(-delta*14))
+    const {altitude:a,east,north,up}=sun(shown,season), warm=1-smooth(2,30,a), light=risen ? smooth(-6,3,a) : 0
+    pose.day={light,sun:[-east,Math.max(up,.02),north],
+      ink:mix([3,2.75,2.35],[3.2,1.35,.5],warm,.2+.8*smooth(-1,14,a)),
+      sky:mix([.42,.6,.95],[.5,.38,.66],warm,.4+.6*smooth(-4,12,a))}
+    pose.shade=light ? smooth(-2,2,a) : risen ? smooth(-6,-10,a) : 1
+  },view=>{
+    view.dawn().then(()=>{
+      risen=true
+      if (shown===dawn) {
+        if (!paused()) intro=0
+        else { input.value=String(goal); set(goal) }
+      }
+      wake()
+    }).catch(()=>{})
+  })
+</script>
+<style>
+  .path {position:relative;container-type:size;height:clamp(84px,13svh,118px);margin-top:12px}
+  svg {position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+  path {fill:none;stroke:#e7cfa7;stroke-width:1.5;vector-effect:non-scaling-stroke;opacity:.28;transition:opacity .3s}
+  .sol:not([data-season=december]) [data-curve=june],.sol[data-season=december] [data-curve=december] {opacity:1;stroke-width:2}
+  .ground {stroke:var(--color-line);opacity:1;stroke-width:1}
+  .path span {position:absolute;bottom:0;translate:-50%;font:.78rem Plex,"Plex Fallback",monospace;color:var(--color-muted);pointer-events:none}
+  i {position:absolute;left:0;top:0;width:26px;height:26px;margin:-13px;border-radius:50%;background:#ffd9a0;box-shadow:0 2px 16px 3px #ffb35c;pointer-events:none;transition:background .3s,box-shadow .3s}
+  i.down {background:#8f89c9;box-shadow:0 2px 10px #0008}
+  input {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+  .path:has(input:focus-visible) i {outline:3px solid var(--color-hud);outline-offset:4px}
+  .row {display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;margin-top:8px}
+  output {min-width:11.5rem;color:var(--color-muted)}
+  b {display:inline-block;min-width:5ch;font:1.5rem Plex,"Plex Fallback",monospace;color:var(--color-ivory)}
+  .choices {margin:0}
+</style>

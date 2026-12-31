@@ -1,0 +1,108 @@
+---
+import type {Language} from '../../lib/site'
+import {courses,days,hours,clashes,report} from '../../lib/week'
+interface Props {lang:Language}
+const {lang}=Astro.props
+const es=lang==='es', d=days[lang].map(name=>name.slice(0,2)), first=[0,0,0,0], bad=clashes(first)
+---
+<div class="play semana">
+  <h2>{es?'Arma tu semana sin cruces':'Build a week with no clashes'}</h2>
+  <p>{es?'Elige una sección por curso y mira el tablero. Cursos y horarios de ejemplo.':'Pick one section per course and watch the board. Sample courses and times.'}</p>
+  <div class="courses">
+    {courses.map(({name,ink,sections},c)=><div role="group" aria-label={name[lang]} style={{'--ink':ink}}>
+      <span aria-hidden="true">{name[lang]}</span>
+      {sections.map((slots,s)=><button data-course={c} data-section={s} aria-pressed={s===0} class:list={{clash:s===0 && bad.some(x=>x.a===c || x.b===c)}}>
+        <b>{'ABC'[s]}</b> <small>{slots.map(([day,row])=>d[day]+' '+hours[row]).join(' · ')}</small>
+      </button>)}
+    </div>)}
+  </div>
+  <p class="state" role="status">{report(first,lang)}</p>
+  <div class="choices"><button data-solve>{es?'Buscar un horario sin cruces':'Find a week with no clashes'}</button></div>
+</div>
+<script>
+  import {set,stage,wake,cheer,look} from '../../scripts/barrio'
+  import {tile,dim,ink,chain,move,rotY,clamp,smooth} from '../../scripts/planet'
+  import {courses,days,hours,clashes,solutions,report} from '../../lib/week'
+
+  const lang=document.documentElement.lang==='es' ? 'es' : 'en'
+  const play=document.querySelector<HTMLElement>('.semana')!, state=play.querySelector('.state')!
+  const pick=[0,0,0,0], valid=solutions(), hues=courses.map(c=>ink(parseInt(c.ink.slice(1),16))), alert=ink(0xff5a45)
+  // Cada casilla del tablero gigante recuerda cuándo cambió, para saltar al colocarse.
+  const cells=Array.from({length:25},()=>({who:[] as number[],age:9}))
+  let won=99, touched=false
+
+  const close={side:.31,aim:1.09,zoom:innerWidth>800 ? 1.75 : 1.5,lift:.13}
+  function update(first=false) {
+    const bad=clashes(pick), next=Array.from({length:25},():number[]=>[])
+    pick.forEach((s,c)=>courses[c].sections[s].forEach(([day,row])=>next[row*5+day].push(c)))
+    cells.forEach((cell,i)=>{ if (cell.who.join()!==next[i].join()) { cell.who=next[i]; cell.age=0 } })
+    play.querySelectorAll<HTMLButtonElement>('[data-course]').forEach(b=>{
+      const c=+b.dataset.course!, on=pick[c]===+b.dataset.section!
+      b.setAttribute('aria-pressed',String(on))
+      b.classList.toggle('clash',on && bad.some(x=>x.a===c || x.b===c))
+    })
+    won=bad.length ? 99 : -.45   // la cámara se aparta antes de la fiesta
+    if (first) return
+    state.textContent=report(pick,lang)
+    touched=true; look(bad.length ? close : {}); wake()
+  }
+  play.addEventListener('click',e=>{
+    const button=(e.target as Element).closest<HTMLButtonElement>('button')
+    if (!button) return
+    if (button.dataset.course) pick[+button.dataset.course]=+button.dataset.section!
+    else pick.splice(0,4,...valid[(valid.findIndex(v=>v.join()===pick.join())+1)%valid.length])
+    update()
+  })
+
+  // Rótulos de verdad sobre el tablero de fieltro, que aparecen al acercarse.
+  const tags=[...days[lang].map((name,day)=>({text:name.slice(0,2),x:(day-2)*.036,y:.079})),...hours.map((h,row)=>({text:String(h),x:-.113,y:.047-row*.0235}))].map(({text,x,y})=>{
+    const el=document.createElement('span')
+    el.className='tag'; el.textContent=text; el.setAttribute('aria-hidden','true')
+    set.append(el)
+    return {el,x,y}
+  })
+  update(true)
+  stage((pose,delta)=>{
+    if (won<0 && won+delta>=0) cheer()
+    won+=delta
+    pose.props={horario:cells.map((cell,i)=>{
+      cell.age+=delta
+      const {who,age}=cell, clash=who.length>1, spring=1-Math.exp(-age*9)*Math.cos(age*19)
+      const beat=clash ? .5+.5*Math.sin(pose.time*7) : 0
+      return tile(i%5,Math.floor(i/5),!who.length ? dim : clash ? hues[who[Math.floor(pose.time*2)%2]].map((v,k)=>v+(alert[k]*1.4-v)*beat) : hues[who[0]],who.length ? Math.max(.1,spring)*(1+.14*beat) : 1)
+    })}
+    if (cells.some(c=>c.age<1.2 || c.who.length>1) || won<2) wake()
+    // Horario resuelto: el birrete vuela y el campus se enciende.
+    const j=clamp(won/1.3), up=4*j*(1-j)
+    pose.acts=won>0 && won<1.3 ? {birrete:chain(move(0,.3*up,0),rotY(smooth(0,1,j)*4*Math.PI))} : {birrete:move(0,0,0)}
+    pose.lamps[0]=1.1+.9*smooth(0,.2,won)*(1-smooth(.8,2,won))
+  },undefined,view=>{
+    const wide=set.clientWidth
+    for (const {el,x,y} of tags) {
+      const [px,py]=view.spot('horario',x,y,0)
+      el.style.translate=`${px}px ${py}px`
+      el.style.opacity=String(touched ? smooth(1.2,1.6,(view.spot('horario',.1,0,0)[0]-view.spot('horario',-.1,0,0)[0])/(wide>800 ? 145 : 72)) : 0)
+    }
+  })
+</script>
+<style>
+  .courses {display:grid;gap:8px;margin-top:14px}
+  .courses > div {display:grid;grid-template-columns:5.2rem repeat(3,1fr);gap:8px;align-items:center}
+  .courses span {font-weight:600;color:var(--ink)}
+  .courses button {min-height:44px;padding:4px 6px;border:1px solid var(--color-line);border-radius:12px;color:var(--color-muted);line-height:1.2;transition:background-color .2s,border-color .2s,color .2s}
+  .courses button:hover {border-color:var(--ink);color:var(--color-ivory)}
+  .courses button[aria-pressed=true] {background:var(--ink);border-color:var(--ink);color:var(--color-obsidian)}
+  .courses button.clash {outline:2px solid #ff7a66;outline-offset:2px}
+  .courses button:focus-visible {outline:3px solid var(--color-hud);outline-offset:3px}
+  small {font:.78rem Plex,"Plex Fallback",monospace;white-space:nowrap}
+  .state {margin-top:14px;font-weight:600;color:var(--color-ivory);min-height:1.5em}
+  .choices {margin-top:10px}
+  @media(max-width:480px) {
+    .courses > div {grid-template-columns:3.9rem repeat(3,1fr);gap:6px}
+    .courses button b {display:block}
+    small {font-size:.7rem;letter-spacing:-.03em}
+  }
+</style>
+<style is:global>
+  .tag {position:absolute;left:0;top:0;width:3em;margin:-.7em -1.5em;text-align:center;font:.82rem/1.4 Plex,"Plex Fallback",monospace;color:var(--color-ivory);pointer-events:none;opacity:0}
+</style>

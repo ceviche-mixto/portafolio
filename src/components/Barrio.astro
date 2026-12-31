@@ -1,0 +1,56 @@
+---
+import type {Language} from '../lib/site'
+import Emblem from './Emblem.astro'
+import Icon from './Icon.astro'
+import '../styles/barrio.css'
+interface Props {lang:Language, id:string, place:number, name:string, type:string, summary:string, url?:string}
+const {lang,id,place,name,type,summary,url}=Astro.props
+const es=lang==='es'
+---
+<section class="barrio" data-barrio={id} aria-labelledby="ficha">
+  <div class="wrap room">
+    <div class="return">
+      <a href={(es?'/':'/en')+'#'+id}><Icon name="left"/>{es?'Proyectos':'Projects'}</a>
+      <span>0{place} / 06</span>
+    </div>
+    <div class="copy">
+      <div class="project-heading"><Emblem {id}/><h1 id="ficha">{name}</h1></div>
+      <p class="type">{type}</p>
+      <p>{summary}</p>
+      <div class="actions">
+        <a class="button primary" href="#demo">{id==='studio'?(es?'Ver videos':'Watch videos'):(es?'Ver capturas':'See screenshots')} <Icon name="down"/></a>
+        {url && <a class="button" href={url} target="_blank" rel="noopener noreferrer">{es?'Visitar sitio':'Visit site'} <Icon name="arrow"/></a>}
+      </div>
+    </div>
+    <slot/>
+  </div>
+  <div class="set">
+    <img class="frame" src={'/images/barrios/'+id+'.webp'} alt="" width="1820" height="1120" fetchpriority="high"/>
+    <canvas aria-hidden="true"></canvas>
+  </div>
+</section>
+<script>
+  import '../scripts/barrio'
+</script>
+<style>
+  .room {display:grid;grid-template-columns:minmax(0,min(32rem,43vw)) 1fr;align-content:start;padding-bottom:clamp(20px,4svh,44px)}
+  .room > :global(*) {grid-column:1}
+  .return {display:flex;align-items:center;gap:26px;color:var(--color-muted)}
+  .return a {display:flex;align-items:center;gap:10px}
+  .return a:hover {color:var(--color-hud)}
+  .return span {font-family:Plex,"Plex Fallback",monospace;color:var(--color-hud)}
+  .copy {margin-top:clamp(6px,2.4svh,28px)}
+  h1 {font-size:clamp(2.3rem,min(4.4vw,8.2svh),4.9rem);line-height:1}
+  p {color:var(--color-muted);font-size:clamp(1rem,1.18vw,1.14rem);line-height:1.6;max-width:44ch;text-wrap:pretty}
+  .type {color:var(--color-amber);font-weight:500;font-size:1rem;margin:12px 0 6px}
+  .actions {flex-wrap:wrap;margin-top:clamp(14px,2.6svh,26px)}
+  @media(max-width:800px),(max-width:1100px) and (orientation:portrait) {
+    .room {grid-template-columns:100%}
+    /* La vuelta a proyectos flota sobre el cielo; el barrio queda entre ella y el título. */
+    .return {position:relative;z-index:3;height:44px;justify-content:space-between}
+    /* Por detrás pasan los árboles y el brazo del robot. */
+    .return a {height:44px;padding:0 18px 0 13px;border:1px solid var(--color-line);border-radius:28px;background:var(--color-obsidian)}
+    .copy {margin-top:calc(var(--tall) - var(--head) - 44px - 2.6svh)}
+    p {max-width:56ch}
+  }
+</style>

@@ -14,9 +14,12 @@ const portrait = document.querySelector<HTMLElement>('.portrait')!
 const index = document.querySelector<HTMLElement>('.index')!
 const picker = index.querySelector('select')!
 const end = projects.length + 1
-let stops: number[] = []
+export let stops: number[] = []
 let current = -1
 export let journey = 0
+let past = 0     // lo que se ha bajado más allá de la última parada
+let frame = ''   // la ventana con la que se midieron las paradas
+const view = () => innerWidth+'x'+innerHeight
 const root = document.documentElement
 
 function syncCover(y:number) {
@@ -36,11 +39,13 @@ function select(links: HTMLAnchorElement[], position: number) {
 }
 
 function update() {
+  if (frame!==view()) return measure()
   const y = Math.max(0,scrollY)
   syncCover(y)
   let i = 0
   while (i < end && y >= stops[i+1]) i++
   journey = i === end ? end : i + (y-stops[i]) / (stops[i+1]-stops[i])
+  past = Math.max(0,y-stops[end])
   const exit=paused() ? 0 : Math.min(1,y/(innerHeight*.64))
   portrait.style.setProperty('--exit',String(exit*exit*(3-2*exit)))
   root.classList.toggle('scrolled',y>16)
@@ -68,9 +73,13 @@ function update() {
 }
 
 function measure() {
-  const offset = header.offsetHeight+index.offsetHeight
+  const offset = header.offsetHeight+index.offsetHeight, before = frame && frame!==view() ? String(stops) : ''
+  const i = Math.min(end-1,Math.floor(journey)), part = journey-i
+  frame = view()
   stops = [0,...projects.map(node=>node.offsetTop-offset),
     document.querySelector<HTMLElement>('#trayectoria')!.offsetTop-header.offsetHeight]
+  // Al girar el móvil o cambiar la ventana se conserva el proyecto, no la altura. Cada navegador avisa en un orden distinto.
+  if (before && before!==String(stops)) scrollTo({top:stops[i]+(stops[i+1]-stops[i])*part+past,behavior:'instant'})
   update()
 }
 
@@ -122,7 +131,16 @@ window.addEventListener('keydown',e=>{
   }
 })
 
-// La rueda y el desplazamiento vertical conservan la inercia nativa.
+// La portada fija no se desplaza: la rueda la abre con el mismo guiño que el botón.
+let pushed=0, pushing=0
+window.addEventListener('wheel',e=>{
+  if (!root.classList.contains('cover-locked') || root.classList.contains('entering') || e.ctrlKey || document.querySelector('dialog[open]')) return
+  pushed=e.timeStamp-pushing>260 ? e.deltaY : pushed+e.deltaY
+  pushing=e.timeStamp
+  if (pushed>60) { pushed=0; advance(1) }
+},{passive:true})
+
+// En los proyectos, la rueda y el desplazamiento vertical conservan la inercia nativa.
 let start: Touch | undefined
 window.addEventListener('touchstart',e=>{
   start=e.touches.length===1 && !document.querySelector('dialog[open]') && !(e.target instanceof HTMLVideoElement)
@@ -135,4 +153,5 @@ window.addEventListener('touchend',e=>{
   const dy=start.clientY-e.changedTouches[0].clientY
   start=undefined
   if (Math.abs(dx)>60 && Math.abs(dx)>2*Math.abs(dy)) advance(Math.sign(dx),true)
+  else if (dy>48 && root.classList.contains('cover-locked')) advance(1)
 },{passive:true})

@@ -30,11 +30,14 @@ lightbox.addEventListener('click', e => {
 })
 
 for (const video of document.querySelectorAll('video')) {
-  if (video.closest('.sky')) video.addEventListener('playing',()=>video.classList.add('playing'),{once:true})
+  const sky = !!video.closest('.sky')
   let visible = false
   let resume = true
+  if (sky) video.addEventListener('playing',()=>video.classList.add('playing'),{once:true})
   const sync = () => {
-    const active = visible && !video.hidden && !document.hidden && !paused()
+    // Dos vídeos a la vez dejan la página a 30 cuadros: lejos de la portada, el cielo espera.
+    const active = visible && !video.hidden && !document.hidden && !paused() &&
+      !(sky && document.documentElement.classList.contains('show-deck'))
     // El póster y el cielo estático ya cubren el fondo. Evitar arrancar los
     // decodificadores de vídeo a la vez que se aleja la cámara de la boca.
     if (active && document.documentElement.dataset.arrival==='poof') {
@@ -58,6 +61,7 @@ for (const video of document.querySelectorAll('video')) {
   }).observe(video)
   onMotionChange(sync)
   document.addEventListener('visibilitychange', sync)
+  if (sky) new MutationObserver(sync).observe(document.documentElement,{attributeFilter:['class']})
 }
 
 for (const media of document.querySelectorAll<HTMLImageElement | HTMLVideoElement>('img.skeleton, video.skeleton')) {

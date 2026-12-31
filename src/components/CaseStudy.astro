@@ -4,7 +4,13 @@ import Icon from './Icon.astro'
 import SearchDemo from './SearchDemo.astro'
 import Gallery from './Gallery.astro'
 import Studio from './Studio.astro'
-import Emblem from './Emblem.astro'
+import Barrio from './Barrio.astro'
+import Sol from './barrios/Sol.astro'
+import Tablero from './barrios/Tablero.astro'
+import Semana from './barrios/Semana.astro'
+import Caja from './barrios/Caja.astro'
+import Toma from './barrios/Toma.astro'
+import Voz from './barrios/Voz.astro'
 import type {Language} from '../lib/site'
 import {projectPath,projects} from '../lib/projects'
 import {studies} from '../lib/cases'
@@ -23,35 +29,17 @@ const slides=images.map((src,i)=>({
 }))
 const stats=[['919',es?'docentes':'instructors'],['84',es?'reseñas aprobadas':'approved reviews'],['24',es?'tablas protegidas':'protected tables']]
 ---
-<Layout {lang} title={name} description={summary} {paths}>
-  <main id="main" class="wrap">
-    <div class="return">
-      <a href={(es?'/':'/en')+'#'+slug}><Icon name="left"/>{es?'Proyectos':'Projects'}</a>
-      <span>0{index+1} / 06</span>
-    </div>
-    <div class="lead">
-      <div>
-        <div class="project-heading"><Emblem id={slug}/><h1>{name}</h1></div>
-        <p class="type">{type}</p>
-        <p>{summary}</p>
-        <div class="actions">
-          <a class="button primary" href="#demo">{slug==='studio'?(es?'Ver videos':'Watch videos'):(es?'Ver detalles':'See details')} <Icon name="down"/></a>
-          {url && <a class="button" href={url} target="_blank" rel="noopener noreferrer">{es?'Visitar sitio':'Visit site'} <Icon name="arrow"/></a>}
-        </div>
-      </div>
-      <figure class={slug}>
-        {slug==='studio' ? <div class="frames">
-          {[0,1,2].map(i=><figure><button class="zoomable"><img class="skeleton" width="360" height="640"
-            src={'/images/projects/'+images[i]} alt={slides[i].alt}/></button><figcaption>{study.labels[i]}</figcaption></figure>)}
-        </div> : video ? <video class="skeleton" src={'/images/projects/'+video} loop muted playsinline disablepictureinpicture
-            width="640" height="640" poster={'/images/projects/'+images[0]} aria-label={study.demo}></video>
-          : <button class="zoomable"><img class="skeleton" width={slug==='onectrl'?1220:1440} height={slug==='onectrl'?687:900}
-              src={'/images/projects/'+images[0]} alt={slides[0].alt}/></button>}
-        {slug==='studio' && <figcaption>OneCtrl · Farmacia</figcaption>}
-        {slug==='londres' && <figcaption>{es?'Sesión en la aplicación de escritorio con datos de ejemplo.':'Desktop session with sample data.'}</figcaption>}
-        {slug==='cevichess' && <figcaption>{es?'Indicaciones del motor para las jugadas 6, 10 y 17.':'Engine guidance for moves 6, 10 and 17.'}</figcaption>}
-      </figure>
-    </div>
+<Layout {lang} title={name} description={summary} {paths} inside>
+  <main id="main">
+    <Barrio {lang} id={slug} place={index+1} {name} {type} {summary} {url}>
+      {slug==='gradeo' && <Semana {lang}/>}
+      {slug==='onectrl' && <Caja {lang}/>}
+      {slug==='studio' && <Toma {lang}/>}
+      {slug==='a21' && <Sol {lang}/>}
+      {slug==='londres' && <Voz {lang}/>}
+      {slug==='cevichess' && <Tablero {lang}/>}
+    </Barrio>
+    <div class="wrap">
     <section class="story">
       <h2>{study.heading}</h2>
       <div>
@@ -66,6 +54,11 @@ const stats=[['919',es?'docentes':'instructors'],['84',es?'reseñas aprobadas':'
           {slug==='cevichess' && <p>{es
             ? 'En la partida de la Ópera, el motor encuentra 17.Rd8#. El alfil de g5 protege la torre en d8. Compara la indicación del escritorio con la vista del teléfono.'
             : 'In the Opera Game the engine finds 17.Rd8#. The bishop on g5 defends the rook on d8. Compare the desktop overlay with the phone display.'}</p>}
+          {video && <figure>
+            <video class="skeleton" src={'/images/projects/'+video} loop muted playsinline disablepictureinpicture
+              width="640" height="640" poster={'/images/projects/'+images[0]} aria-label={study.demo}></video>
+            <figcaption>{es?'Indicaciones del motor para las jugadas 6, 10 y 17.':'Engine guidance for moves 6, 10 and 17.'}</figcaption>
+          </figure>}
           {slug==='londres' && <p>{es
             ? 'Capturas de la aplicación con datos de prueba. Sigue la respuesta, congela el guion y revisa las notas de la sesión.'
             : 'App screenshots with sample data. Follow the answer, freeze the script and review session notes.'}</p>}
@@ -93,6 +86,7 @@ const stats=[['919',es?'docentes':'instructors'],['84',es?'reseñas aprobadas':'
       <strong>{next.name}</strong>
       <Icon name="right"/>
     </a>
+    </div>
   </main>
 </Layout>
 <script>
@@ -106,25 +100,13 @@ const stats=[['919',es?'docentes':'instructors'],['84',es?'reseñas aprobadas':'
   window.addEventListener('hashchange',demoLanguage)
 </script>
 <style>
-  .return,.return a,.next {display:flex;align-items:center;gap:10px}
-  .return,.next {justify-content:space-between;color:var(--color-muted)}
-  .return {padding-top:clamp(12px,3vw,36px);}
-  .return span,dd {font-family:Plex,monospace;color:var(--color-hud)}
-  .return a:hover,.next:hover strong {color:var(--color-hud)}
-  .lead,.story {display:grid;grid-template-columns:minmax(0,.91fr) minmax(0,1.18fr);gap:6%}
-  .lead {align-items:center;padding-block:clamp(40px,6vw,96px)}
-  h1 {font-size:clamp(2.5rem,5.5vw,5.5rem);line-height:1}
-  .type {color:var(--color-amber);font-weight:500;font-size:1rem;margin:20px 0}
+  .story {display:grid;grid-template-columns:minmax(0,.91fr) minmax(0,1.18fr);gap:6%}
   p {color:var(--color-muted);font-size:clamp(1rem,1.39vw,1.25rem);line-height:1.65;max-width:67ch;text-wrap:pretty}
   p+p {margin-top:1em}
-  .actions,.next {flex-wrap:wrap}
-  .lead img,video {width:100%;object-fit:contain;height:auto;border-radius:8px}
-  video {aspect-ratio:1;max-width:min(100%,58svh);margin:auto}
-  .londres img {aspect-ratio:910/682}
-  .studio img {aspect-ratio:9/16}
-  .studio figure:nth-child(2) {translate:0 -8%}
+  figure {margin-top:26px}
+  video {width:100%;height:auto;aspect-ratio:1;max-width:min(100%,58svh);margin:auto;object-fit:contain;border-radius:8px}
   figcaption {margin-top:10px;text-align:center;color:var(--color-muted);font-size:.9rem}
-  .story h2 {font-family:Bodoni,serif;font-weight:500;font-style:italic;color:var(--color-amber);line-height:1.25}
+  .story h2 {font-family:Bodoni,"Bodoni Fallback",serif;font-weight:500;font-style:italic;color:var(--color-amber);line-height:1.25}
   .story,article {border-top:1px solid var(--color-line);padding-block:clamp(40px,6vw,80px)}
   h2,.next strong {font-size:clamp(1.75rem,3vw,2.75rem);letter-spacing:-.035em;line-height:1.1}
   .spots {margin-top:48px}
@@ -132,23 +114,19 @@ const stats=[['919',es?'docentes':'instructors'],['84',es?'reseñas aprobadas':'
   .project-plane {perspective:1400px}
   article {max-width:960px;margin:auto}
   article > p, article :global(.gallery), article :global(.studio) {margin-top:26px}
-  dl,.frames {display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:26px}
+  dl {display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:26px}
   dl div {display:flex;flex-direction:column-reverse;justify-content:end}
   dt {font-size:.91rem;color:var(--color-muted)}
-  dd {font-size:clamp(1.4rem,2.4vw,2rem)}
-  .next {border-top:1px solid var(--color-line);padding-block:40px;color:var(--color-hud)}
+  dd {font-family:Plex,"Plex Fallback",monospace;color:var(--color-hud);font-size:clamp(1.4rem,2.4vw,2rem)}
+  .next {display:flex;flex-wrap:wrap;align-items:center;gap:10px;border-top:1px solid var(--color-line);padding-block:40px;color:var(--color-hud)}
+  .next:hover strong {color:var(--color-hud)}
   .next strong {margin-left:auto;color:var(--color-ivory);font-weight:600}
   .next :global(svg) {flex:none;width:32px;height:32px}
   @media(max-width:830px) {
-    .lead,.story {grid-template-columns:100%;gap:24px}
-    h1 {font-size:clamp(2.1rem,10vw,4rem)}
-    .lead {padding-top:22px}
-    .type {margin:12px 0}
+    .story {grid-template-columns:100%;gap:24px}
     .next {display:grid;grid-template-columns:1fr auto}
     .next span {grid-column:1/-1}
     .next strong {margin:0}
     dt {font-size:.81rem}
-    .actions {margin-top:20px;gap:6px;}
-    .button {padding-inline:10px}
   }
 </style>

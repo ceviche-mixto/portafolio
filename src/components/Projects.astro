@@ -1,6 +1,6 @@
 ---
 import type {Language} from '../lib/site'
-import {projects,projectPath} from '../lib/projects'
+import {projects,projectPath,ratio} from '../lib/projects'
 import Emblem from './Emblem.astro'
 import Icon from './Icon.astro'
 interface Props { lang: Language }
@@ -26,14 +26,14 @@ const list = projects(lang)
           <p class="summary">{summary}</p>
           <div class="actions">
           <a class="button primary" href={projectPath(lang,id)}>{es?'Ver proyecto':'View project'} <Icon name="right"/></a>
-          <a class="button" href={projectPath(lang,id)+'#demo'}>{id==='studio'?(es?'Ver videos':'Watch videos'):(es?'Ver detalles':'See details')}</a>
+          <a class="button" href={projectPath(lang,id)+'#demo'}>{id==='studio'?(es?'Ver videos':'Watch videos'):(es?'Ver capturas':'See screenshots')}</a>
           </div>
         </div>
         <div class="perspective">
           <div data-tilt class="exhibit">
-            {video && <video class="skeleton" src={'/images/projects/'+video} poster={'/images/projects/'+images[0]}
+            {video && <video class="skeleton" style={{'--r':ratio(images[0])}} src={'/images/projects/'+video} poster={'/images/projects/'+images[0]}
               muted loop playsinline controls={id==='studio'} disablepictureinpicture={id!=='studio'} preload="none" aria-label={name} width="640" height="400"></video>}
-            {images.map((src,j)=>!(video && j===0) && <button class="zoomable" hidden={j!==0}><img class="lift skeleton" width="1440" height="900"
+            {images.map((src,j)=>!(video && j===0) && <button class="zoomable" style={{'--r':ratio(src)}} hidden={j!==0}><img class="lift skeleton" width="1440" height="900"
               src={'/images/projects/'+src} loading="lazy" alt={name+' · '+(j+1)} /></button>)}
           </div>
           {images.length>1 && <button class="swap">
@@ -57,39 +57,59 @@ const list = projects(lang)
   }
 </script>
 <style>
-  .showcase {--index:66px}
-  .index {position:sticky;top:var(--head);height:var(--index);z-index:2;gap:12px;justify-content:space-between;background:linear-gradient(var(--color-obsidian) 70%,transparent)}
+  /* --u es el radio del planeta: el barrio asoma sobre la captura y el resto la rodea. */
+  .showcase {
+    --index:66px;--u:min(33svh,22.5vw,390px);
+    --shot:calc(100svh - var(--head) - var(--index) - var(--foot) - .94*var(--u) - 30px);
+  }
+  .index {
+    position:sticky;top:var(--head);height:var(--index);z-index:2;gap:12px;justify-content:space-between;
+    background:var(--color-obsidian);box-shadow:0 0 0 100vmax var(--color-obsidian);clip-path:inset(0 -100vmax);
+  }
+  .index::after {content:'';position:absolute;inset:100% -50vw auto;height:22px;background:linear-gradient(var(--color-obsidian),transparent);pointer-events:none}
   .index a {justify-content:center;color:var(--color-muted);border-bottom:1px solid transparent}
   .index select {display:none}
   .index a[aria-current] {border-color:currentColor}
-  .index span,.swap span:first-child {font:.8rem Plex,monospace}
+  .index span,.swap span:first-child {font:.8rem Plex,"Plex Fallback",monospace}
   b {font-size:clamp(.81rem,1vw,1rem);font-weight:600}
   article {
     display:grid;grid-template-columns:minmax(0, .85fr) minmax(0,1.2fr);gap:6%;align-items:center;
     min-height:calc(100svh - var(--head) - var(--index) - var(--foot));
-    padding-block:clamp(46px,8svh,112px);scroll-margin-top:var(--index);
+    padding-block:8px;margin-block-end:clamp(60px,16svh,180px);scroll-margin-top:var(--index);
   }
+  article:last-of-type {margin-block-end:0}
   article:nth-of-type(even) {grid-template-columns:minmax(0,1.2fr) minmax(0,.85fr)}
   article:nth-of-type(even) .perspective {grid-area:1/1}
-  h2 {font-size:clamp(2.1rem,5.1vw,5.25rem);line-height:1.05}
+  h2 {font-size:clamp(2.1rem,4vw,4.1rem);line-height:1.05}
   h2 a:hover,.swap:hover,.index a:hover,.index [aria-current] {color:var(--color-hud)}
   p {font-size:clamp(1rem,1.23vw,1.2rem);max-width:40ch;color:var(--color-muted);line-height:1.6;text-wrap:pretty}
   .type {color:var(--color-amber);font-size:1rem;margin:16px 0}
   .actions {margin-top:clamp(18px,3.6vh,36px);flex-wrap:wrap}
-  .perspective {min-width:0}
-  .exhibit {grid-template:minmax(0,1fr)/minmax(0,1fr);height:min(53svh,33vw);display:grid;place-items:center;background:none;border:none}
-  .zoomable,video,img {width:auto;max-width:100%;max-height:100%;min-height:0;object-fit:contain;border-radius:10px}
-  .zoomable:not([hidden]) {height:100%;display:grid;place-items:center}
-  .zoomable img {height:100%;width:100%}
-  video {box-shadow:0 20px 60px -20px #030313aa}
-  video {height:100%}
-  [data-project="studio"] video {aspect-ratio:9/16}
-  [data-project="cevichess"] video {aspect-ratio:1}
-  [data-project="studio"] .zoomable img {width:auto;max-width:100%}
-  .swap {display:flex;gap:14px;align-items:center;justify-content:center;margin:10px auto 0;padding-inline:12px}
+  .perspective {min-width:0;container-type:inline-size;position:relative}
+  .exhibit::before {content:none}
+  .exhibit {display:grid;justify-items:center;margin-top:calc(.94*var(--u));min-height:44px;background:none;border:none}
+  /* La caja mide lo mismo que la imagen: la lupa y las esquinas quedan sobre la captura. */
+  .zoomable:not([hidden]),video:not([hidden]) {
+    --high:min(var(--shot),1.75*var(--u),100cqw/var(--r),1.72*var(--u)/var(--r));
+    display:block;height:var(--high);width:calc(var(--high)*var(--r));min-width:0;border-radius:12px;
+  }
+  .zoomable img {width:100%;height:100%;object-fit:contain;border-radius:inherit}
+  .zoomable img,video {box-shadow:0 0 0 1px #c9bfff38,0 26px 60px -14px #04031acc}
+  .swap {
+    position:relative;z-index:1;display:flex;gap:14px;align-items:center;justify-content:center;margin:-20px auto 0;padding-inline:16px;
+    border-radius:40px;border:1px solid #aaa3c499;background:#131030;
+  }
   @media(prefers-reduced-motion:no-preference) {
     article {--side:1}
     article:nth-of-type(even) {--side:-1}
+    /* El planeta cruza por detrás mientras el texto viaja; en reposo la sombra desaparece. */
+    .copy {position:relative;isolation:isolate;will-change:translate}
+    .perspective {will-change:transform}
+    .exhibit {will-change:opacity}
+    .copy::before {
+      content:'';position:absolute;inset:-14% -12%;z-index:-1;pointer-events:none;opacity:min(1,var(--distance,0) * 5);
+      background:radial-gradient(closest-side,#090918f2 45%,transparent);
+    }
     .copy {translate:calc(-1 * min(3vw,34px) * var(--side) * var(--distance,0)) calc(40px * var(--phase,0))}
     .exhibit {opacity:calc(1 - .46 * var(--distance,0))}
     article:focus-within .exhibit {opacity:1}
@@ -102,15 +122,19 @@ const list = projects(lang)
     .index select {display:block;width:100%;height:44px;background:var(--color-obsidian);color:var(--color-hud);border-bottom:1px solid var(--color-line);font-weight:600;cursor:pointer}
     .button {padding-inline:14px}
   }
-  @media(max-width:800px) {
-    .showcase {--index:48px}
-    article,article:nth-of-type(even) {grid-template-columns:100%;gap:16px;align-content:center;padding-block:42px}
-    .perspective {grid-row:1}
-    .exhibit {grid-template:minmax(0,1fr)/minmax(0,1fr);height:min(34svh,54vw)}
+  @media(max-width:800px),(max-width:1100px) and (orientation:portrait) {
+    .showcase {--index:48px;--u:min(41vw,20svh);--shot:20.5svh}
+    [data-project=studio] {--shot:16.5svh}
+    article,article:nth-of-type(even) {grid-template-columns:100%;gap:12px;align-content:center;margin-block-end:16svh}
+    .perspective,article:nth-of-type(even) .perspective {grid-area:1/1}
     .copy {translate:0 calc(22px * var(--phase,0));text-align:center;justify-self:center}
-    h2 {font-size:clamp(2rem,8.5vw,3rem)}
-    .type {font-size:.94rem;margin:10px 0}
-    .actions {justify-content:center}
-    .swap {margin-top:3px}
+    h2 {font-size:clamp(2rem,8.2vw,3rem)}
+    .type {font-size:.94rem;margin:8px 0}
+    .actions {justify-content:center;margin-top:18px}
+  }
+  /* Móvil apaisado: la captura conserva un tamaño legible aunque haya que bajar un poco. */
+  @media(max-height:520px) and (orientation:landscape) {
+    .showcase {--u:min(44svh,20vw);--shot:62svh}
+    article {align-items:start}
   }
 </style>

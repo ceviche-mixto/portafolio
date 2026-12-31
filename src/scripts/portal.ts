@@ -1,7 +1,11 @@
 import { onMotionChange, paused } from './motion'
 import { magic, poofDuration } from './poof'
 
-type Effect = 'iris' | 'poof'
+type Effect = 'iris' | 'poof' | 'dive'
+// Quien tiene el planeta en pantalla puede llevar la cámara hasta la página siguiente. Si acepta, devuelve cómo abandonar el viaje.
+type Pilot = (url:URL, link:HTMLElement, done:()=>void) => (()=>void) | undefined
+let pilot:Pilot | undefined
+export const fly = (next:Pilot) => { pilot=next }
 const root = document.documentElement
 const hero = document.querySelector<HTMLElement>('.hero')
 let layer:HTMLElement | undefined
@@ -10,19 +14,36 @@ let skip:(()=>void) | undefined
 let fallback=0
 const ease=(x:number)=>x*x*(3-2*x)
 const jump=()=>document.dispatchEvent(new Event('scene-jump'))
+// La boca se ve entera en el primer viaje de la visita; en los siguientes va a paso ligero.
+function pace(arriving:boolean) {
+  try {
+    const known=!!sessionStorage.getItem('gl-mouth')
+    if(arriving) sessionStorage.setItem('gl-mouth','1')
+    return known ? 1.7 : 1
+  } catch {return 1}
+}
 
 // Un solo plano por transición. No se sustituyen el documento, el historial
 // ni los controladores de cada página al entrar en una ruta distinta.
 function reset() {
-  const wasPoof=root.classList.contains('poof-active')
+  const wasPoof=root.classList.contains('poof-active'), wasDive=root.classList.contains('dive-active')
   clearTimeout(fallback)
   cancelAnimationFrame(frame)
   layer?.remove()
   layer=undefined
   skip=undefined
-  root.classList.remove('iris-active','poof-active','winking','revealing')
+  root.classList.remove('iris-active','poof-active','dive-active','winking','revealing')
   delete root.dataset.arrival
   if(wasPoof) document.dispatchEvent(new Event('poof-end'))
+  if(wasDive) document.dispatchEvent(new Event('dive-end'))
+}
+
+// Capa invisible: durante el viaje no se pulsa ni se desplaza nada.
+function shield() {
+  layer=document.createElement('div')
+  layer.className='dive'
+  layer.addEventListener('wheel',e=>e.preventDefault(),{passive:false})
+  document.body.append(layer)
 }
 
 function play(kind:Effect, arriving:boolean, complete:()=>void) {
@@ -48,6 +69,7 @@ function play(kind:Effect, arriving:boolean, complete:()=>void) {
   style.setProperty('--cx',x+'px')
   style.setProperty('--cy',y+'px')
   const duration=iris?(arriving?600:1240):(arriving?poofDuration.in:poofDuration.out)
+  const rate=iris?1:pace(arriving)
   const start=performance.now()
   // El primer pintado de la página de destino puede ocupar varios cuadros.
   // Darle margen mientras la boca tapa la pantalla, sin alargar la salida.
@@ -56,7 +78,7 @@ function play(kind:Effect, arriving:boolean, complete:()=>void) {
   function tick(now:number) {
     elapsed=Math.max(now-start-maxLag,elapsed+Math.min(50,Math.max(0,now-previous)))
     previous=Math.max(previous,now)
-    const t=Math.min(duration,draw?elapsed:Math.max(0,now-start))
+    const t=Math.min(duration,draw?elapsed*rate:Math.max(0,now-start))
     if(draw) draw(t,arriving)
     else if(arriving) radius(full*ease(t/duration))
     else if(t<540) radius(full+(face-full)*ease(t/540))
@@ -76,8 +98,9 @@ function reveal(kind:Effect) {
   skip=reset
   frame=requestAnimationFrame(()=>{
     // El salto de la página de destino se completa cubierto por la máscara.
-    const target=document.getElementById(location.hash.slice(1))
-    if (target) target.scrollIntoView({behavior:'instant'})
+    // Quien vuelve de una ficha llega a su proyecto, aunque entrara por otro.
+    document.getElementById(root.dataset.back ?? location.hash.slice(1))?.scrollIntoView({behavior:'instant'})
+    delete root.dataset.back
     jump()
     play(kind,true,reset)
     root.classList.add('revealing')
@@ -93,18 +116,21 @@ function changeScene(url:URL,target:HTMLElement) {
   target.querySelector<HTMLElement>('h2')?.focus({preventScroll:true})
 }
 
-function depart(url:URL,kind:Effect,target:HTMLElement|null) {
+function depart(url:URL,kind:Effect,target:HTMLElement|null,link:HTMLElement) {
   document.dispatchEvent(new Event('finish-intro'))
-  root.classList.add(kind+'-active')
   // Aprovechar la ida para solicitar el HTML sin ejecutar la otra página
   // hasta que la boca cubra la pantalla. El ancla se mantiene al navegar.
-  if(kind==='poof' && !target) {
+  if(kind!=='iris' && !target) {
     const hint=document.createElement('link')
     hint.rel='prefetch'
     hint.href=url.pathname+url.search
     document.head.append(hint)
   }
+  let left=false, abandon:(()=>void) | undefined
   function navigate(animate=true) {
+    if(left) return
+    left=true
+    abandon?.()
     cancelAnimationFrame(frame)
     skip=undefined
     if(!target) {
@@ -124,7 +150,10 @@ function depart(url:URL,kind:Effect,target:HTMLElement|null) {
     }
   }
   skip=()=>navigate(false)
-  play(kind,false,navigate)
+  if(!target) abandon=pilot?.(url,link,navigate)
+  if(abandon) { kind='dive'; shield() }
+  else play(kind,false,navigate)
+  root.classList.add(kind+'-active')
 }
 
 document.addEventListener('click',event=>{
@@ -154,7 +183,7 @@ document.addEventListener('click',event=>{
     return
   }
   event.preventDefault()
-  depart(url,atCover?'iris':'poof',target)
+  depart(url,atCover?'iris':'poof',target,link)
 })
 
 document.addEventListener('keydown',event=>{
@@ -165,7 +194,8 @@ document.addEventListener('keydown',event=>{
 })
 onMotionChange(()=>{if(paused()) skip?.()})
 window.addEventListener('pagehide',reset)
-window.addEventListener('pageshow',e=>{if(e.persisted) reset()})
+// Si la portada se guardó a mitad de un viaje, world.ts lo deshace: quitarle la clase haría asomar el texto un instante.
+window.addEventListener('pageshow',e=>{if(e.persisted && !root.classList.contains('dive-active')) reset()})
 window.addEventListener('hashchange',reset)
 
 const incoming=root.dataset.arrival

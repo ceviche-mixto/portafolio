@@ -138,12 +138,12 @@ const base='/images/projects/'
   .reels {display:grid;gap:5px;grid-template-columns:repeat(auto-fit,minmax(min(174px,100%),1fr))}
   .reels button {display:flex;align-items:center;gap:9px;padding:5px;text-align:left;border-radius:9px;border:1px solid var(--color-line);font-size:.89rem}
   .reels button[aria-pressed=true],.reels button:hover {border-color:var(--color-hud);color:var(--color-hud);background:#ffba940c}
-  .reels img {width:32px;height:44px;object-fit:cover;border-radius:5px}
+  .reels img {flex:none;width:32px;height:44px;object-fit:cover;border-radius:5px}
   @media(max-width:510px){.reels{grid-template-columns:1fr 1fr}.reels button{font-size:.78rem;gap:5px}}
   .monitor { padding:6px;max-width:320px;margin:auto; }
   video { width:100%; aspect-ratio:9/16; border-radius:10px; }
   label { display:block; margin-top:22px; }
   input { height:44px; width:100%; accent-color:var(--color-hud); cursor:pointer; }
-  #timecode, #scene, label { font: .9rem/1.6 Plex,monospace; color:var(--color-hud); }
+  #timecode, #scene, label { font: .9rem/1.6 Plex,"Plex Fallback",monospace; color:var(--color-hud); }
   @media(max-width:510px) { .studio { grid-template-columns:100%; } .monitor { width: min(62%,210px);margin:auto; } }
 </style>

@@ -26,14 +26,23 @@ toggle.addEventListener('click', () => {
   document.dispatchEvent(new Event('motionchange'))
 })
 
+// Una página guardada en la caché de «Atrás» no se entera de la pausa que se puso en otra.
+window.addEventListener('pageshow',event=>{
+  if (!event.persisted) return
+  try { manual = !!sessionStorage.getItem('gl-pause') } catch {}
+  syncMotion()
+  document.dispatchEvent(new Event('motionchange'))
+})
+
 export function onMotionChange(update: () => void) {
   reduced.addEventListener('change', update)
   fine.addEventListener('change', update)
   document.addEventListener('motionchange', update)
 }
 
-// El tiempo local se detiene al salir de pantalla o al ocultar la pestaña.
-export function animate(element: Element, draw: (seconds: number) => void) {
+// El tiempo local se detiene al salir de pantalla o al ocultar la pestaña, y no corre más de 48 ms por cuadro.
+// lapse es lo que ha tardado de verdad el cuadro.
+export function animate(element: Element, draw: (seconds: number, lapse: number) => void) {
   let visible = false
   let frame = 0
   let previous = 0
@@ -42,8 +51,10 @@ export function animate(element: Element, draw: (seconds: number) => void) {
     // Mantener la última órbita debajo del muñeco. Al retirar la cortina
     // se reanuda el giro sin acumular los segundos de la transición.
     if (!document.documentElement.classList.contains('poof-active')) {
-      seconds += Math.min(48, now - previous) / 1000
-      draw(seconds)
+      // El primer cuadro puede llevar una marca anterior al arranque: el tiempo nunca retrocede.
+      const lapse = Math.max(0, now - previous) / 1000
+      seconds += Math.min(.048, lapse)
+      draw(seconds, lapse)
     }
     previous = now
     frame = requestAnimationFrame(tick)

@@ -1,6 +1,7 @@
 ---
 import { profile, type Language } from '../lib/site'
 import AsciiCanvas from './motion/AsciiCanvas.astro'
+import Planet from './motion/Planet.astro'
 import Puppet from './motion/Puppet.astro'
 import Icon from './Icon.astro'
 import Projects from './Projects.astro'
@@ -16,6 +17,7 @@ const scenes = es ? ['Inicio','Proyectos','Trayectoria y contacto'] : ['Home','P
   ? 'Giancarlo Larios, desarrollador de software en Chiclayo, Perú. Conoce GRADEO, mis proyectos, trayectoria y CV.'
   : 'Giancarlo Larios, software developer in Chiclayo, Peru. Explore GRADEO, my projects, work experience and CV.'}>
   <AsciiCanvas />
+  <Planet />
   <main id="main" tabindex="-1">
     <h1 class="sr-only">{es?'Portafolio de Giancarlo Larios':'Giancarlo Larios’ portfolio'}</h1>
     <section class="scene hero" aria-labelledby="name">

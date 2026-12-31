@@ -2,6 +2,7 @@ import { animate, paused, onMotionChange } from './motion'
 import { skyLayer } from './cosmos'
 import { journey } from './stageScenes'
 import { lettering } from './lettering'
+import { world } from './world'
 
 const {sin,cos,PI} = Math
 const tau = PI * 2
@@ -125,6 +126,8 @@ export function ascii(canvas:HTMLCanvasElement) {
 
   function draw(t:number) {
     if (!ctx || !radius) return
+    // Con el planeta en reposo, a las estrellas les basta media cadencia.
+    if (world.calm && t>last && t-last<.03) return
     time=t
     const elapsed=start ? (performance.now()-start)/1000 : 0
     if (opening && (paused() || elapsed>=3.72)) skip()
@@ -170,10 +173,13 @@ export function ascii(canvas:HTMLCanvasElement) {
     // la entrada, las tres capas aparecen a la vez en su estado final.
     const dawn=opening ? smooth((elapsed-.12)/1.55) : 1
     if (opening) sky.style.setProperty('--dawn',String(dawn))
-    paintSky(ctx,width,height,t,scene,power*(x/width-.5),power*(y/height-.5),dawn,diskY)
+    paintSky(ctx,width,height,t,scene,power*(x/width-.5),power*(y/height-.5),dawn,diskY,world)
+    // El planeta ocupa el sitio de la escultura en los proyectos.
+    const own=1-world.show
+    if (own<.02) return
     ctx.save()
     ctx.translate(cx,cy)
-    ctx.globalAlpha=opacity*reveal
+    ctx.globalAlpha=opacity*reveal*own
     // Cada fila se proyecta a distinta profundidad. La zona central queda libre para el nombre.
     for(let n=0;n<95;n++) {
       const phase=n*2.4+t*.045
@@ -208,7 +214,7 @@ export function ascii(canvas:HTMLCanvasElement) {
     ctx.fillStyle=glow
     ctx.fillRect(-size*1.3,-size*1.3,size*2.6,size*2.6)
     if(!volume) {ctx.restore();return}
-    ctx.globalAlpha=opacity*volume
+    ctx.globalAlpha=opacity*volume*own
     depth.fill(-10)
     // Rotaciones XW, YZ y XZ. Dos perspectivas sucesivas, 4D a 3D y 3D a pantalla.
     for(let k=0;k<from.length;k+=4) {

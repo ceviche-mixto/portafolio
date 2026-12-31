@@ -36,3 +36,13 @@ export function projects(lang: Language) {
 
 export const projectPath = (lang: Language, id: string) =>
   (lang === 'es' ? '/proyectos/' : '/en/projects/') + id
+
+// Proporción de las capturas que no son 16:10; reserva su sitio exacto antes de cargarlas.
+const ratios: Record<string, number> = {
+  'one-pos.webp':1220/687, 'one-gym.webp':1220/687, 'one-food.webp':1220/687,
+  'farmacia.webp':9/16, 'farmacia-7.webp':9/16, 'farmacia-14.webp':9/16,
+  'londres-en-vivo.webp':910/682, 'londres-repaso.webp':910/682, 'londres-propio.webp':910/682,
+  'londres-guion.webp':560/196, 'londres-congelado.webp':560/156,
+  'overlay17.webp':1, 'cevi.webp':530/850,
+}
+export const ratio = (src: string) => ratios[src] ?? 1.6

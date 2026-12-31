@@ -1,4 +1,5 @@
 ---
+import {ratio} from '../lib/projects'
 interface Props { label:string, slides: {title:string, src:string, alt:string, caption?:string}[] }
 const {label,slides} = Astro.props
 ---
@@ -6,7 +7,7 @@ const {label,slides} = Astro.props
   <div class="perspective">
     <div data-tilt class="screen">
       {slides.map((slide,i) => (
-        <button class="zoomable" hidden={i!==0}>
+        <button class="zoomable" style={{'--r':ratio(slide.src)}} hidden={i!==0}>
         <img class="lift skeleton" loading="lazy" width="1440" height="900"
           src={`/images/projects/${slide.src}`} alt={slide.alt} />
         </button>
@@ -31,8 +32,9 @@ const {label,slides} = Astro.props
   }
 </script>
 <style>
-  .screen { padding:0; }
-  img { width:100%; aspect-ratio:1.6; height:auto; object-fit:contain; border-radius:9px; }
+  .screen { container-type:size; aspect-ratio:1.6; display:grid; place-items:center; }
+  .zoomable:not([hidden]) { width:min(100cqw,100cqh*var(--r)); aspect-ratio:var(--r); min-width:0; }
+  img { width:100%; height:100%; border-radius:9px; }
   p { margin-top:12px; color:var(--color-muted); min-height:3em; }
   @media (prefers-reduced-motion:no-preference) {
     .zoomable:not([hidden]) img { animation: enter .32s cubic-bezier(.2,.8,.24,1); }

@@ -1,0 +1,44 @@
+---
+import Layout from '../components/Layout.astro'
+import Icon from '../components/Icon.astro'
+---
+<Layout lang="es" title="404" description="Página no encontrada. Page not found." paths={{es:'/',en:'/en'}}>
+  <main id="main" class="wrap lost">
+    <canvas aria-hidden="true"></canvas>
+    <h1>404</h1>
+    <p>Este barrio todavía no está en el mapa.</p>
+    <p lang="en">This neighbourhood isn’t on the map yet.</p>
+    <div class="actions">
+      <a class="button primary" href="/">Volver al inicio <Icon name="right"/></a>
+      <a class="button" href="/en" lang="en" hreflang="en">Back to home</a>
+    </div>
+  </main>
+</Layout>
+<script>
+  import {animate} from '../scripts/motion'
+  import {planet,HOME,REACH} from '../scripts/planet'
+  // El mismo planeta de los proyectos, sin compilar: solo el muñeco sigue en 3D.
+  const canvas=document.querySelector<HTMLCanvasElement>('.lost canvas')!
+  planet(canvas).then(view=>{
+    if (!view) return
+    let side=0
+    const draw=(time:number)=>view.render({
+      time,turn:time*.16,speed:.34,solid:.13,fade:1,lamps:Array(7).fill(.5),since:99,stand:0,x:0,y:0,lens:[0,0,0],edge:[1,9,0],floor:-1,
+      shot:{...HOME,unit:side/2/REACH,x:side/2,y:side/2},
+    })
+    new ResizeObserver(()=>{
+      side=canvas.clientWidth
+      view.resize(side,side,Math.min(devicePixelRatio,2,1300/side),side<520?4.4:6.2)
+      draw(0)
+    }).observe(canvas)
+    animate(canvas,draw)
+  }).catch(()=>{})
+</script>
+<style>
+  .lost {display:grid;justify-items:center;align-content:end;text-align:center;min-height:calc(100svh - var(--head));padding-bottom:9svh;position:relative}
+  canvas {position:absolute;z-index:-1;top:-8svh;left:50%;translate:-50%;width:min(112vw,104svh);aspect-ratio:1;mask-image:linear-gradient(#000 52%,transparent 78%)}
+  @media(orientation:portrait) {canvas {top:4svh;width:min(150vw,80svh)}}
+  h1 {font-size:clamp(3.4rem,9vw,7rem);line-height:.95}
+  p {font-size:1.16rem;margin-top:12px}
+  p[lang=en] {color:var(--color-muted);font-size:1rem;margin-top:4px}
+</style>

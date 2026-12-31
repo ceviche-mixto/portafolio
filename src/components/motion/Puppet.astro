@@ -3,7 +3,7 @@
     <div class="ledge"></div>
     <div class="stage">
       <div class="actor">
-        <img src="/images/brand/giancarlo.webp" width="860" height="860" alt="" fetchpriority="high" draggable="false" />
+        <img src="/images/brand/giancarlo-cuerpo.webp" width="860" height="860" alt="" fetchpriority="high" draggable="false" />
         <div class="neck">
           <div class="head">
             <i></i><i></i>
@@ -86,22 +86,11 @@
     background:linear-gradient(90deg,transparent,#fff 24% 76%,transparent);
     box-shadow:0 3px 18px #ccaaff45;
   }
-  .actor::before {
-    content:'';
-    position:absolute;
-    inset:54% 33% 33% 34%;
-    border-radius:42%;
-    background:#131454;
-  }
-  /* Una sola textura, separada por la costura de la capucha. El portátil
-     y las manos quedan en su sitio mientras la cabeza pivota en el cuello. */
-  .actor img {
-    clip-path:polygon(0 52%,35.5% 52%,42% 59%,64% 61%,68% 54%,100% 54%,100% 100%,0 100%);
-  }
+  /* Dos capas de la misma textura (motion/titere/capas.py). El cuerpo sigue
+     detrás de la barbilla, así que al girar la cabeza asoma cuello y no un hueco. */
   .neck,.head {transform-origin:54% 59%}
-  .head,.laptop {
-    background:url('/images/brand/giancarlo.webp') center/contain no-repeat;
-  }
+  .head {background:url('/images/brand/giancarlo-cabeza.webp') center/contain no-repeat}
+  .laptop {background:url('/images/brand/giancarlo-cuerpo.webp') center/contain no-repeat}
   /* Ocultar el portátil de la textura del torso mientras se incorpora.
      Solo se ve el que ha saltado sobre la mesa. */
   .actor::after {
@@ -125,9 +114,6 @@
     background-position:right center;
     clip-path:polygon(0 0,100% 0,100% 57%,79% 57%,76% 66%,71% 69%,61% 69%,59% 64%,55% 68%,46% 69.5%,41% 68%,39% 64%,34% 68%,28% 68%,24% 66%,21% 58%,0 58%);
   }
-  .head {
-    clip-path:polygon(0 0,100% 0,100% 54%,68% 54%,65% 59%,61% 62%,57% 63.8%,54% 64%,49% 63%,45% 61%,42% 59%,35.5% 52%,0 52%);
-  }
   .head i {
     position:absolute;
     left:42.3%;
@@ -148,7 +134,7 @@
     position:absolute;left:52.25%;top:27.9%;width:9.45%;height:8.95%;
     border-radius:53% 55% 48% 53%;
     rotate:-15deg;opacity:0;
-    background:#e8a56b url('/images/brand/giancarlo.webp') 50.5% 39.4% / 1840% auto;
+    background:#e8a56b url('/images/brand/giancarlo-cabeza.webp') 50.5% 39.4% / 1840% auto;
     box-shadow:inset 0 2px 4px #6f3b2d77;
   }
   .lid::after {content:'';position:absolute;inset:22% 8% 36%;border-bottom:calc(var(--puppet) * .01) solid #22131b;border-radius:50%}

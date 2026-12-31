@@ -7,7 +7,7 @@
     "typecheck": "astro check",
     "build": "astro build",
     "preview": "astro preview",
-    "test": "node tests/trigram.mjs && node tests/browser.mjs"
+    "test": "node tests/trigram.mjs && node tests/chess.mjs && node tests/demos.mjs && node tests/browser.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",

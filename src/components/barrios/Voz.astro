@@ -1,0 +1,152 @@
+---
+import type {Language} from '../../lib/site'
+interface Props {lang:Language}
+const {lang}=Astro.props
+const es=lang==='es'
+---
+<div class="play voz">
+  <h2>{es?'Habla y mueve la ciudad':'Speak and move the city'}</h2>
+  <p>{es?'LONDRES corta la conversación en tramos de voz.':'LONDRES splits a conversation into speech segments.'} <span data-ask>{es
+    ? 'Prueba con tu micrófono: el audio se queda en tu navegador, sin grabarse ni enviarse.'
+    : 'Try it with your microphone: the audio stays in your browser and is never recorded or sent.'}</span></p>
+  <canvas class="wave" width="1024" height="176" role="img" aria-label={es?'Señal de audio y tramos de voz':'Audio signal and speech segments'}></canvas>
+  <div class="row">
+    <p class="state" role="status">{es?'Señal de ejemplo.':'Sample signal.'}</p>
+    <output aria-live="off"></output>
+  </div>
+  <div class="actions">
+    <button class="button primary" data-mic>{es?'Usar micrófono':'Use microphone'}</button>
+    <button class="button" data-freeze aria-pressed="false">{es?'Congelar vista':'Freeze view'}</button>
+  </div>
+  <p class="note">{es?'Aquí la voz se detecta por energía. LONDRES usa Silero VAD.':'This demo detects speech by energy. LONDRES uses Silero VAD.'}</p>
+</div>
+<script>
+  import {stage,wake} from '../../scripts/barrio'
+  import {paused} from '../../scripts/motion'
+  import {chain,move,size} from '../../scripts/planet'
+  import {detector,sample} from '../../scripts/voice'
+
+  const es=document.documentElement.lang==='es'
+  const play=document.querySelector<HTMLElement>('.voz')!, $=<T extends Element>(q:string)=>play.querySelector<T>(q)!
+  const wave=$<HTMLCanvasElement>('.wave'), c=wave.getContext('2d')!, state=$('.state'), count=$('output')
+  const mic=$<HTMLButtonElement>('[data-mic]'), freeze=$<HTMLButtonElement>('[data-freeze]')
+
+  let listen=detector(), clock=0, due=0, held=0, frozen=false, said=''
+  let trail:{level:number,voice:boolean}[]=[], live:{ctx:AudioContext,stream:MediaStream,timer:number} | undefined
+  const STEP=.05, BARS=128, seconds=(v:number)=>v.toLocaleString(es ? 'es' : 'en',{minimumFractionDigits:1,maximumFractionDigits:1})+' s'
+  // En directo el texto cambia a cada frase: el lector de pantalla solo oye los cambios de modo.
+  function say(text:string,aloud=true) {
+    if (text===said) return
+    state.setAttribute('aria-live',aloud ? 'polite' : 'off')
+    state.textContent=said=text
+  }
+
+  function paint() {
+    const {width:w,height:h}=wave, gap=w/BARS, base=h-30
+    c.clearRect(0,0,w,h)
+    trail.forEach(({level,voice},i)=>{
+      const x=(BARS-trail.length+i)*gap, tall=Math.max(3,level*(base-6))
+      c.fillStyle=voice ? '#72e2cc' : '#4a5f77'
+      c.fillRect(x+2,(base-tall)/2+3,gap-4,tall)
+      if (voice) c.fillRect(x,h-14,gap+.5,5)
+    })
+  }
+  // Un paso del detector: cada 50 ms, venga la señal del ejemplo o del micrófono.
+  function hear(db:number,bands:number[]) {
+    const {ear}=listen, before=ear.segments.length
+    listen.hear(db,bands,STEP)
+    if (frozen) {
+      if (ear.segments.length>before) held++
+      say(es ? `Vista congelada. ${held===1 ? '1 tramo nuevo' : held+' tramos nuevos'} en espera.` : `View frozen. ${held===1 ? '1 new segment' : held+' new segments'} waiting.`,false)
+      return
+    }
+    trail.push({level:ear.level,voice:ear.speaking})
+    if (trail.length>BARS) trail.shift()
+    paint()
+    say(!live ? es ? 'Señal de ejemplo.' : 'Sample signal.' : ear.speaking ? es ? 'Te escucho.' : 'Listening to you.' : es ? 'Silencio. Di algo.' : 'Silence. Say something.',!live)
+    const n=ear.segments.length
+    count.textContent=n ? (es ? `tramo ${n}: ` : `segment ${n}: `)+seconds(ear.segments[n-1]) : ''
+  }
+
+  function stop(message?:string) {
+    if (live) { clearInterval(live.timer); live.stream.getTracks().forEach(t=>t.stop()); live.ctx.close() }
+    live=undefined; listen=detector(); trail=[]
+    mic.textContent=es ? 'Usar micrófono' : 'Use microphone'
+    if (message) { say(message); due=clock+4 }
+  }
+  let asked=0
+  mic.addEventListener('click',async()=>{
+    if (live) return stop()
+    const ask=++asked
+    let stream:MediaStream | undefined, ctx:AudioContext | undefined
+    mic.disabled=true
+    try {
+      stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})
+      ctx=new AudioContext()
+      // Si la pestaña se ocultó mientras se pedía permiso, no se escucha.
+      if (ask!==asked) throw new Error('Oculta')
+      ctx.resume().catch(()=>{})
+      const analyser=ctx.createAnalyser()
+      analyser.fftSize=2048; analyser.smoothingTimeConstant=.35
+      ctx.createMediaStreamSource(stream).connect(analyser)
+      const time=new Float32Array(analyser.fftSize), freq=new Float32Array(analyser.frequencyBinCount), hz=ctx.sampleRate/analyser.fftSize
+      // Ocho bandas, de 90 Hz a 6 kHz, una por edificio.
+      const edge=(i:number)=>Math.round(90*(6000/90)**(i/8)/hz)
+      stop()
+      if (frozen) freeze.click()
+      live={ctx,stream,timer:window.setInterval(()=>{
+        analyser.getFloatTimeDomainData(time); analyser.getFloatFrequencyData(freq)
+        const db=20*Math.log10(Math.sqrt(time.reduce((s,v)=>s+v*v,0)/time.length)+1e-6)
+        hear(db,Array.from({length:8},(_,i)=>{ let top=-120; for (let k=edge(i);k<=edge(i+1);k++) top=Math.max(top,freq[k]); return Math.min(1,Math.max(0,(top+88+i*2)/52)) }))
+        wake()
+      },STEP*1000)}
+      stream.getTracks()[0].addEventListener('ended',()=>stop())
+      mic.textContent=es ? 'Dejar de escuchar' : 'Stop listening'
+    } catch (error) {
+      stream?.getTracks().forEach(t=>t.stop())
+      ctx?.close()
+      const name=error instanceof DOMException ? error.name : ''
+      const why=name==='NotFoundError' ? ['No encontré un micrófono.','No microphone found.'] : name==='NotAllowedError' ? ['Sin permiso para el micrófono.','Microphone permission denied.'] : ['No se pudo abrir el micrófono.','The microphone could not be opened.']
+      stop(es ? why[0]+' Sigue la señal de ejemplo.' : why[1]+' The sample signal goes on.')
+    }
+    mic.disabled=false
+  })
+  mic.hidden=$<HTMLElement>('[data-ask]').hidden=!navigator.mediaDevices?.getUserMedia
+  document.addEventListener('visibilitychange',()=>{ if (document.hidden) { asked++; if (live) stop() } })
+  freeze.addEventListener('click',()=>{
+    frozen=!frozen; held=0
+    freeze.setAttribute('aria-pressed',String(frozen))
+    freeze.textContent=frozen ? es ? 'Seguir en vivo' : 'Back to live' : es ? 'Congelar vista' : 'Freeze view'
+    if (frozen) say(es ? 'Vista congelada.' : 'View frozen.')
+    else trail=[]
+  })
+
+  // Con el movimiento en pausa queda un fotograma de la señal de ejemplo.
+  for (let t=0;t<9;t+=STEP) { const {db,bands}=sample(t); hear(db,bands) }
+  clock=due=9
+  const names=['eq0','eq1','eq2','eq3','eq7','eq8','eq9','eq10']
+  stage((pose,delta)=>{
+    clock+=delta
+    if (live || paused()) due=clock
+    while (due<clock) { const {db,bands}=sample(due); hear(db,bands); due+=STEP }
+    const {level,bands,speaking}=listen.ear
+    pose.acts=Object.fromEntries(names.map((name,i)=>[name,size(1,.12+.34*bands[i],1)]))
+    pose.acts.audifonos=chain(move(0,.6,0),size(1+.045*level),move(0,-.6,0))
+    pose.lamps[4]=.85+.75*level
+    pose.lamps[6]=.7+(speaking ? .15 : 0)
+  })
+</script>
+<style>
+  .wave {display:block;width:100%;height:auto;aspect-ratio:1024/176;margin-top:14px;border-bottom:1px solid var(--color-line)}
+  .row {display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 20px;margin-top:8px}
+  .state {font-weight:600;color:var(--color-ivory);min-height:1.5em}
+  output {font:.88rem Plex,"Plex Fallback",monospace;color:#72e2cc;min-width:16ch;min-height:1.5em}
+  output::before {content:'\200b'}   /* vacío conserva su línea base */
+  @media(max-width:480px) {
+    .row {grid-template-columns:100%}
+    .state {order:1;min-height:3em}
+  }
+  .actions {margin-top:12px;flex-wrap:wrap}
+  [data-mic] {min-width:12em;justify-content:center}   /* cabe su otro texto: el botón vecino no se mueve */
+  .note {font-size:.88rem;margin-top:12px;color:var(--color-muted)}
+</style>

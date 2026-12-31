@@ -8,13 +8,15 @@ import '../styles/portal.css'
 import Brand from './Brand.astro'
 import BootIntro from './motion/BootIntro.astro'
 import LanguageLinks from './LanguageLinks.astro'
-interface Props { lang: Language, title: string, description: string, paths?: Record<Language,string> }
-const {lang,title,description,paths} = Astro.props
+interface Props { lang: Language, title: string, description: string, paths?: Record<Language,string>, inside?: boolean }
+const {lang,title,description,paths,inside} = Astro.props
 const es = lang==='es'
 const home = paths ? (es ? '/' : '/en') : ''
+const routes = paths ?? {es:'/',en:'/en'}
+const url = (path: string) => new URL(path, Astro.site).href
 ---
 <!doctype html>
-<html {lang} class:list={{staged:!paths}}>
+<html {lang} class:list={{staged:!paths,inside}}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -29,13 +31,29 @@ const home = paths ? (es ? '/' : '/en') : ''
             !sessionStorage.getItem('gl-pause') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
           root.dataset.arrival = trip.kind
           setTimeout(() => delete root.dataset.arrival, 4000)
+          if (trip.back) {
+            // Se vuelve al proyecto de la última ficha, no a la altura que recuerda el navegador.
+            root.dataset.back = trip.back
+            history.scrollRestoration = 'manual'
+            addEventListener('load', () => setTimeout(() => { history.scrollRestoration = 'auto' }), {once:true})
+          }
         }
       } catch {}
     </script>
     {!paths && <BootIntro />}
     <meta name="description" content={description} />
-    <link rel="alternate" hreflang="es" href={paths?.es ?? '/'} />
-    <link rel="alternate" hreflang="en" href={paths?.en ?? '/en'} />
+    <link rel="canonical" href={url(routes[lang])} />
+    <link rel="alternate" hreflang="es" href={url(routes.es)} />
+    <link rel="alternate" hreflang="en" href={url(routes.en)} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={url(routes[lang])} />
+    <meta property="og:title" content={title+' · '+profile.name} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={url('/images/brand/portada.jpg')} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content={es ? 'es_PE' : 'en_US'} />
+    <meta name="twitter:card" content="summary_large_image" />
     <title>{title} · {profile.name}</title>
     <link rel="icon" href="/images/brand/logo-ceviche.webp" />
     <link rel="preload" as="font" type="font/woff2" href={font} crossorigin />
